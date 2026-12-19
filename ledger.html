@@ -38,6 +38,7 @@
       <div class="sidebar-label">我的账本</div>
       <nav class="side-nav" aria-label="导航">
         <a class="nav-item active" href="#ledger-summary"><svg><use href="#i-trend"/></svg>月度汇总</a>
+        <a class="nav-item" href="#trend-overview"><svg><use href="#i-trend"/></svg>趋势总览</a>
         <a class="nav-item" href="#ledger-detail"><svg><use href="#i-wallet"/></svg>本月明细</a>
         <button class="nav-item" type="button" data-open-categories><svg><use href="#i-plus"/></svg>分类管理</button>
         <button class="nav-item" type="button" data-open-cloud><svg><use href="#i-cloud"/></svg>同步与备份</button>
@@ -69,6 +70,20 @@
         <article class="kpi-card balance-card" id="balance-card"><div class="kpi-top"><span class="kpi-icon"><svg><use href="#i-trend"/></svg></span><div><p>收入减应还</p><small id="balance-note">未录入时按 0 参与合计</small></div></div><strong id="balance-total">¥0.00</strong></article>
       </section>
 
+      <section class="panel trend-panel" id="trend-overview" aria-labelledby="trend-title">
+        <div class="panel-heading trend-heading">
+          <div><div class="eyebrow">TWELVE-MONTH OVERVIEW</div><h2 id="trend-title">近 12 个月趋势总览</h2><p>不用先选分类：组合图看每月收入、到期应还与结余，下面一次展示每个分类的走势；轻点小图可看具体月份。</p></div>
+          <div class="trend-toolbar"><span class="trend-range" id="trend-range"></span><div class="trend-type-control" id="trend-type" role="group" aria-label="分类小图类型"><button type="button" data-trend-chart="bar" aria-pressed="true">柱状</button><button type="button" data-trend-chart="line" aria-pressed="false">折线</button></div></div>
+        </div>
+        <div class="trend-total-block">
+          <div class="trend-subheading"><h3>每月合计与结余</h3><div class="trend-legend"><span><i class="income"></i>收入合计</span><span><i class="repayment"></i>到期应还合计</span><span><i class="balance-line"></i>结余</span></div></div>
+          <div class="trend-total-chart" id="trend-total-chart"></div>
+          <p class="trend-total-reading" id="trend-total-reading" aria-live="polite" aria-atomic="true"></p>
+        </div>
+        <div class="trend-categories-heading"><h3>各分类的近 12 个月走势</h3><span class="trend-category-summary" id="trend-category-summary"></span></div>
+        <div class="category-trends" id="category-trends"></div>
+      </section>
+
       <div class="ledger-grid">
         <section class="panel summary-panel" id="ledger-summary" aria-labelledby="summary-title">
           <div class="panel-heading"><div><div class="eyebrow">BY CATEGORY</div><h2 id="summary-title">分类汇总</h2><p>点任意分类，可以修改它当月的金额。</p></div><span class="month-chip" id="summary-month-label"></span></div>
@@ -76,14 +91,14 @@
         </section>
 
         <section class="panel compare-panel" id="ledger-compare" aria-labelledby="compare-title">
-          <div class="panel-heading"><div><div class="eyebrow">COMPARE WITH TIME</div><h2 id="compare-title">同比与环比</h2><p>切换一个分类，看看它的变化。</p></div></div>
+          <div class="panel-heading"><div><div class="eyebrow">COMPARE WITH TIME</div><h2 id="compare-title">同比与环比</h2><p>选择分类查看单列对比；全部分类走势已在上方展开。</p></div></div>
           <label class="compare-select"><span>查看分类</span><select id="compare-category" aria-label="选择要比较的分类"></select></label>
           <div class="compare-current-row"><div><span class="kind-tag" id="compare-kind">收入分类</span><span class="compare-name" id="compare-name"></span></div><div class="compare-current-amount"><strong id="compare-current">¥0.00</strong><small id="compare-month-caption"></small></div></div>
           <div class="compare-cards">
             <article class="compare-card" id="mom-card"><span class="compare-label">环比<small id="mom-period"></small></span><strong id="mom-value">—</strong><em id="mom-delta"></em><p id="mom-note"></p></article>
             <article class="compare-card" id="yoy-card"><span class="compare-label">同比<small id="yoy-period"></small></span><strong id="yoy-value">—</strong><em id="yoy-delta"></em><p id="yoy-note"></p></article>
           </div>
-          <div class="history-heading"><span>近 12 个月</span><small id="history-hint">悬停或轻点柱形查看金额</small></div>
+          <div class="history-heading"><span>所选分类近 12 个月</span><small id="history-hint">悬停或轻点柱形查看金额</small></div>
           <div class="history-wrap"><div id="history-chart" class="history-chart" role="img" aria-label="所选分类近 12 个月金额"></div></div>
           <p class="history-reading" id="history-reading"></p>
         </section>

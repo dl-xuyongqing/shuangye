@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {emptyLedgerState,addLedgerCategory,renameLedgerCategory,deleteLedgerCategory,sortedCategories,setLedgerEntry,deleteLedgerEntry,entryFor,ledgerSummary,compareLedgerAmounts,categoryComparison,categoryHistory,mergeLedgerStates,validateLedgerState,parseLedgerAmount,formatLedgerCents,shiftLedgerMonth,LEDGER_KEY_PATTERN,LEDGER_FORMAT_VERSION} from "../src/ledger-model.js";
+import {emptyLedgerState,addLedgerCategory,renameLedgerCategory,deleteLedgerCategory,sortedCategories,setLedgerEntry,deleteLedgerEntry,entryFor,ledgerSummary,compareLedgerAmounts,categoryComparison,categoryHistory,ledgerHistory,mergeLedgerStates,validateLedgerState,parseLedgerAmount,formatLedgerCents,shiftLedgerMonth,LEDGER_KEY_PATTERN,LEDGER_FORMAT_VERSION} from "../src/ledger-model.js";
+import {createTrendScale} from "../src/ledger-trends.js";
 import {deriveLedgerKey,synchronizeLedger} from "../src/ledger-cloud.js";
 import {createSyncKey} from "../src/model.js";
 
@@ -55,6 +56,29 @@ test("分类同比和环比区分无数据、新增、持平、上涨、下降�
   assert.equal(compareLedgerAmounts(entryFor(zero,"2026-12",bonus),entryFor(zero,"2026-11",bonus)).status,"zero-flat");
   assert.equal(compareLedgerAmounts(null,null).status,"current-missing");
   const history=categoryHistory(s,salary,"2026-12");assert.equal(history.length,12);assert.equal(history[0].month,"2026-01");assert.equal(history.at(-1).month,"2026-12");assert.equal(history.at(-1).amountCents,1000000);
+});
+test("近 12 个月合计趋势区分未录入与显式零元并覆盖跨年月份",()=>{
+  let s=emptyLedgerState();
+  s=addLedgerCategory(s,{name:"工资",kind:"income"},1000);s=addLedgerCategory(s,{name:"花呗",kind:"repayment"},1001);
+  const byName=Object.fromEntries(Object.values(s.categories).map(c=>[c.name,c.id]));
+  s=setLedgerEntry(s,{month:"2025-12",categoryId:byName["工资"],amountCents:500000},2000);
+  s=setLedgerEntry(s,{month:"2025-12",categoryId:byName["花呗"],amountCents:100000},2001);
+  s=setLedgerEntry(s,{month:"2026-01",categoryId:byName["工资"],amountCents:0},2002);
+  s=setLedgerEntry(s,{month:"2026-02",categoryId:byName["工资"],amountCents:600000},2003);
+  s=setLedgerEntry(s,{month:"2026-02",categoryId:byName["花呗"],amountCents:250000},2004);
+  const history=ledgerHistory(s,"2026-02");
+  assert.equal(history.length,12);assert.equal(history[0].month,"2025-03");assert.equal(history.at(-1).month,"2026-02");
+  assert.deepEqual(history[0],{month:"2025-03",incomeTotal:null,repaymentTotal:null,balanceCents:null,incomeRecorded:0,repaymentRecorded:0});
+  assert.equal(history[9].month,"2025-12");assert.equal(history[9].incomeTotal,500000);assert.equal(history[9].repaymentTotal,100000);assert.equal(history[9].balanceCents,400000);
+  assert.equal(history[10].month,"2026-01");assert.equal(history[10].incomeTotal,0);assert.equal(history[10].repaymentTotal,null);assert.equal(history[10].balanceCents,0);assert.equal(history[10].incomeRecorded,1);assert.equal(history[10].repaymentRecorded,0);
+  assert.equal(history[11].incomeTotal,600000);assert.equal(history[11].repaymentTotal,250000);assert.equal(history[11].balanceCents,350000);
+  assert.throws(()=>ledgerHistory(s,"2026-13"),/月份/);
+});
+test("趋势图坐标轴兼容负结余和全零金额",()=>{
+  const mixed=createTrendScale([-350000,600000,250000],4);
+  assert.ok(mixed.min<=-350000&&mixed.max>=600000);assert.ok(mixed.ticks.includes(0));assert.ok(mixed.ticks.length>=4);
+  assert.equal(mixed.ticks.every((value,index,all)=>index===0||value>all[index-1]),true);
+  const zero=createTrendScale([0,0,0],4);assert.equal(zero.min,0);assert.ok(zero.max>0);assert.ok(zero.ticks.includes(0));
 });
 test("同步合并按修改时间收敛，删除和改名不会被旧设备复活",()=>{
   let base=emptyLedgerState();base=addLedgerCategory(base,{name:"工资",kind:"income"},1000);const id=Object.keys(base.categories)[0];

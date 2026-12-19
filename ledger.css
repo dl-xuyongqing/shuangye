@@ -32,3 +32,93 @@
   .mobile-back{padding:6px 9px}
   .mobile-back svg{width:12px;height:12px}
 }
+
+/* 近 12 个月趋势总览：合计组合图 + 全部分类小图，不需要先选分类。 */
+.trend-panel{margin-top:18px;padding:24px 25px 22px;scroll-margin-top:24px}
+.trend-heading{align-items:flex-start;flex-wrap:wrap;gap:16px}
+.trend-heading p{max-width:640px;line-height:1.8}
+.trend-toolbar{display:flex;align-items:center;justify-content:flex-end;gap:9px;flex-wrap:wrap;flex-shrink:0}
+.trend-range{font-size:10px;color:#7b9071;background:#f3f7ee;border:1px solid #e7ede0;border-radius:999px;padding:5px 10px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.trend-range:empty{display:none}
+.trend-type-control{display:flex;gap:2px;padding:3px;border-radius:9px;background:#f2f5ed}
+.trend-type-control button{font-size:10px;padding:5px 12px;border-radius:7px;color:#8b9883;white-space:nowrap;transition:background .2s,color .2s}
+.trend-type-control button[aria-pressed=true]{background:#fff;color:#506d48;font-weight:600;box-shadow:0 1px 5px #294d3f0d}
+.trend-total-block{margin-top:18px;padding-top:16px;border-top:1px solid var(--line)}
+.trend-subheading{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.trend-subheading h3{font-size:13px;color:#405843}
+.trend-legend{display:flex;align-items:center;gap:14px;flex-wrap:wrap;font-size:10px;color:#788b70}
+.trend-legend span{display:flex;align-items:center;gap:5px;white-space:nowrap}
+.trend-legend i{display:inline-block;width:9px;height:9px;border-radius:3px}
+.trend-legend i.income{background:#8fac7d}
+.trend-legend i.repayment{background:#d4a17e}
+.trend-legend i.balance-line{width:14px;height:2px;border-radius:2px;background:#6f7f99}
+.trend-total-chart{width:100%;min-width:0;margin-top:10px;overflow:hidden}
+.trend-total-svg{display:block;width:100%;max-width:100%;height:auto;overflow:visible;font-family:var(--font);stroke:none}
+.trend-gridline{stroke:#edf0e7;stroke-width:1;stroke-dasharray:3 5}
+.trend-gridline.zero{stroke:#dce4d5;stroke-dasharray:none}
+.trend-axis-label,.trend-month-label{font-family:var(--font);font-size:10px;fill:#96a28b}
+.trend-month-label{fill:#879a7c}
+.trend-bar-income{fill:#8fac7d}
+.trend-bar-repayment{fill:#d4a17e}
+.trend-bar-zero{opacity:.45}
+.trend-balance-line{fill:none;stroke:#6f7f99;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.trend-balance-point{fill:#fffdf9;stroke:#6f7f99;stroke-width:1.8}
+.trend-total-hit{fill:transparent;pointer-events:all;cursor:crosshair}
+.trend-total-hit:hover{fill:#edf3e5;fill-opacity:.36}
+.trend-total-hit:focus-visible{outline:2px solid #86a27a;outline-offset:-2px}
+.trend-total-reading{min-height:18px;margin-top:7px;font-size:11px;line-height:1.7;color:#71866a;font-variant-numeric:tabular-nums}
+.trend-total-chart .empty-state{padding:30px 14px}
+.trend-categories-heading{display:flex;align-items:baseline;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:20px;padding-top:18px;border-top:1px solid var(--line)}
+.trend-categories-heading h3{font-size:13px;color:#405843}
+.trend-category-summary{font-size:10px;color:#92a087}
+.category-trends{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px;margin-top:12px}
+.category-trends .empty-state{grid-column:1/-1}
+.category-trend{min-width:0;display:flex;flex-direction:column;gap:8px;padding:14px 14px 12px;border:1px solid #e8ede1;border-radius:15px;background:#fcfdfb;transition:border-color .2s,box-shadow .2s,background .2s}
+.category-trend.selected{border-color:#9ab48b;background:#f8fbf4;box-shadow:0 0 0 2px #edf3e7}
+.trend-card-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;min-width:0}
+.trend-card-title{display:flex;align-items:center;gap:6px;flex-wrap:wrap;flex:1;min-width:0}
+.trend-kind-dot{width:7px;height:7px;flex-shrink:0;border-radius:50%;background:#8fac7d}
+.trend-kind-dot.repayment{background:#d4a17e}
+.trend-card-title>strong{min-width:0;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;font-weight:650;color:#3c5240}
+.trend-kind-tag{flex-shrink:0;border-radius:5px;padding:2px 5px;background:#edf4e4;color:#668458;font-size:8px;line-height:1.4;white-space:nowrap}
+.trend-kind-tag.repayment{background:#faf0e6;color:#a57658}
+.trend-card-value{flex-shrink:0;text-align:right}
+.trend-card-value small{display:block;font-size:8px;line-height:1.4;color:#9aa692}
+.trend-card-value strong{display:block;font:600 12.5px/1.4 var(--number);color:#405843;font-variant-numeric:tabular-nums;white-space:nowrap}
+.trend-card-value strong.missing{font-family:var(--font);font-size:10px;font-weight:500;line-height:1.75;color:#9ba694}
+.trend-mini{margin-top:1px;min-width:0}
+.trend-mini svg{display:block;width:100%;height:auto;overflow:visible;stroke:none}
+.trend-mini-baseline{stroke:#e5ecdd;stroke-width:1}
+.trend-mini-bar.income{fill:#93af82}
+.trend-mini-bar.repayment{fill:#d6a788}
+.trend-mini-line{fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.trend-mini-line.income{stroke:#7f9f73}
+.trend-mini-line.repayment{stroke:#ca9675}
+.trend-mini-point.income{fill:#fffdf9;stroke:#7f9f73;stroke-width:1.6}
+.trend-mini-point.repayment{fill:#fffdf9;stroke:#ca9675;stroke-width:1.6}
+.trend-mini-missing{stroke:#c7d1c0;stroke-width:1.8;stroke-linecap:round;stroke-dasharray:1.5 3}
+.trend-mini-hit{fill:transparent;pointer-events:all;cursor:crosshair}
+.trend-mini-hit:hover{fill:#edf3e5;fill-opacity:.42}
+.trend-card-reading{min-height:15px;font-size:10px;line-height:1.5;color:#7b8d72;font-variant-numeric:tabular-nums}
+.trend-card-foot{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:22px}
+.trend-card-meta{min-width:0;font-size:9px;line-height:1.5;color:#99a591}
+.trend-card-foot .text-button{flex-shrink:0;font-size:10px;white-space:nowrap}
+.trend-card-compare[aria-pressed=true]{font-weight:650;color:#486a42}
+
+@media(max-width:680px){
+  .trend-panel{padding:19px 17px;border-radius:17px}
+  .trend-heading{gap:10px}
+  .trend-toolbar{width:100%;justify-content:space-between;gap:8px}
+  .trend-type-control{margin-left:auto}
+  .trend-range{font-size:9px;padding:4px 8px}
+  .trend-total-block{margin-top:14px;padding-top:13px}
+  .trend-legend{gap:10px;font-size:9px}
+  .trend-total-reading{font-size:10px}
+  .trend-categories-heading{margin-top:16px;padding-top:14px}
+  .category-trends{grid-template-columns:1fr;gap:10px}
+}
+@media(max-width:380px){
+  .trend-panel{padding:18px 14px}
+  .trend-card-foot .text-button{font-size:9px}
+  .trend-card-meta{font-size:8px}
+}

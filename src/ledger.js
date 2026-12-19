@@ -1,4 +1,5 @@
 import {LEDGER_FORMAT_VERSION,MAX_LEDGER_CATEGORIES,LEDGER_CATEGORY_KINDS,LEDGER_KEY_PATTERN,emptyLedgerState,isLedgerMonth,ledgerMonthLabel,shiftLedgerMonth,sortedCategories,addLedgerCategory,renameLedgerCategory,deleteLedgerCategory,entryFor,setLedgerEntry,deleteLedgerEntry,ledgerSummary,categoryComparison,categoryHistory,mergeLedgerStates,validateLedgerState,parseLedgerAmount,formatLedgerCents} from "./ledger-model.js";
+import {renderLedgerTrends} from "./ledger-trends.js";
 import {loadLedgerState,saveLedgerState,LEDGER_STATE_KEY,LEDGER_CLOUD_KEY,loadLedgerCloud,saveLedgerCloud} from "./ledger-storage.js";
 import {loadCloud as loadLulemaCloud} from "./storage.js";
 import {createSyncKey,normalizeApiUrl,dateKey} from "./model.js";
@@ -13,7 +14,7 @@ const ENTRY_KIND_LABEL={income:"收入",repayment:"到期应还"};
 let state=emptyLedgerState(),connection=null,storageBlocked=false;
 try{state=loadLedgerState();}catch{storageBlocked=true;}
 try{const saved=loadLedgerCloud();if(saved&&LEDGER_KEY_PATTERN.test(saved.key))connection={apiUrl:normalizeApiUrl(saved.apiUrl),key:saved.key};}catch{connection=null;}
-let selectedMonth=localMonth(),compareCategoryId=null,entryKind="income",categoryEditingId=null,categoryKind="income",returnToEntry=false;
+let selectedMonth=localMonth(),compareCategoryId=null,trendChartType="bar",entryKind="income",categoryEditingId=null,categoryKind="income",returnToEntry=false;
 let syncRunning=false,syncAgain=false,toastTimer=null,lastSync=null,lastError="",pendingChanges=false;
 const AUTO_SYNC_DEBOUNCE_MS=2000,AUTO_SYNC_MIN_INTERVAL_MS=30000;
 const autoSync=createSyncScheduler({run:()=>{syncNow();},debounceMs:AUTO_SYNC_DEBOUNCE_MS,minIntervalMs:AUTO_SYNC_MIN_INTERVAL_MS});
@@ -42,7 +43,7 @@ function render(){
   $("#repayment-note").textContent=`已录入 ${summary.repaymentRecorded} / ${summary.repayment.length} 个应用`;
   $("#balance-note").textContent=summary.categories.length?"收入减去到期应还":"先添加分类，再记第一笔";
   const balanceCard=$("#balance-card");balanceCard.dataset.state=summary.balanceCents<0?"negative":summary.balanceCents>0?"positive":"";
-  renderSummary(summary);renderCompare();renderDetail(summary);renderCategoryList();renderCloud();
+  renderSummary(summary);renderCompare();renderTrends();renderDetail(summary);renderCategoryList();renderCloud();
 }
 function emptyState(text,{actionLabel=null,attributes=null,className=""}={}){
   const box=el("div",`empty-state ${className}`.trim());box.append(el("span","",text));
@@ -148,6 +149,14 @@ function renderCompare(){
   $("#mom-period").textContent="较上月";$("#yoy-period").textContent="较去年同月";
   renderComparison("mom",comparison.mom,comparison.previousMonth);renderComparison("yoy",comparison.yoy,comparison.yearAgoMonth);
   renderHistory(categoryHistory(state,category.id,selectedMonth,12),category.kind);
+  updateTrendSelection();
+}
+function renderTrends(){
+  renderLedgerTrends({state,month:selectedMonth,chartType:trendChartType,selectedCategoryId:compareCategoryId});
+  $$("#trend-type [data-trend-chart]").forEach(button=>button.setAttribute("aria-pressed",String(button.dataset.trendChart===trendChartType)));
+}
+function updateTrendSelection(){
+  $$("#category-trends .category-trend").forEach(card=>{const selected=card.dataset.trendCategory===compareCategoryId;card.classList.toggle("selected",selected);const button=card.querySelector("[data-trend-compare]");if(button)button.setAttribute("aria-pressed",String(selected));});
 }
 function renderDetail(summary){
   const list=$("#detail-list");list.replaceChildren();
@@ -224,6 +233,7 @@ document.addEventListener("click",event=>{
   const deleteCategory=event.target.closest("[data-delete-category]");if(deleteCategory){if(deleteCategory.disabled)return;if(!confirm("删除这个分类？"))return;try{if(commit(deleteLedgerCategory(state,deleteCategory.dataset.deleteCategory)))toast("分类已删除。");}catch(error){toast(error.message,true);}return;}
   const editCategoryButton=event.target.closest("[data-edit-category]");if(editCategoryButton){editCategory(editCategoryButton.dataset.editCategory);return;}
   const openEntryButton=event.target.closest("[data-open-entry]");if(openEntryButton){openEntry({kind:openEntryButton.dataset.kind||null,categoryId:openEntryButton.dataset.categoryId||null,id:openEntryButton.dataset.entryId||null});return;}
+  const trendCompareButton=event.target.closest("[data-trend-compare]");if(trendCompareButton){const id=trendCompareButton.dataset.trendCompare,category=state.categories[id];if(category&&!category.deleted){compareCategoryId=id;renderCompare();$("#ledger-compare").scrollIntoView({behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth",block:"center"});}return;}
   if(event.target.closest("[data-open-categories]")){const kind=event.target.closest("[data-open-categories]").dataset.kind||"income";openCategories(kind,false);return;}
   if(event.target.closest("[data-open-cloud]")){openCloud();return;}
 });
@@ -259,6 +269,7 @@ $("#previous-month").addEventListener("click",()=>{selectedMonth=shiftLedgerMont
 $("#next-month").addEventListener("click",()=>{selectedMonth=shiftLedgerMonth(selectedMonth,1);render();});
 $("#month-picker").addEventListener("change",event=>{if(isLedgerMonth(event.target.value)){selectedMonth=event.target.value;render();}else{event.target.value=selectedMonth;toast("请选择有效的月份。",true);}});
 $("#compare-category").addEventListener("change",event=>{if(event.target.value){compareCategoryId=event.target.value;renderCompare();}});
+$("#trend-type").addEventListener("click",event=>{const button=event.target.closest("[data-trend-chart]");if(!button)return;trendChartType=button.dataset.trendChart==="line"?"line":"bar";renderTrends();});
 $("#generate-key").addEventListener("click",()=>{if(($("#sync-key").value||connection)&&!confirm("生成新密钥会打开另一份额外账本空间，旧空间只能通过旧密钥访问。继续生成？"))return;$("#sync-key").value=createSyncKey();$("#sync-key").type="text";$("#toggle-key").textContent="隐藏";toast("密钥已生成，请复制并妥善备份。");});
 $("#toggle-key").addEventListener("click",()=>{const input=$("#sync-key");input.type=input.type==="password"?"text":"password";$("#toggle-key").textContent=input.type==="password"?"显示":"隐藏";});
 $("#copy-key").addEventListener("click",async()=>{const value=$("#sync-key").value;if(!value){toast(connection?"当前连接已保存；密钥请从严于律己的同步设置中查看。":"请先生成或填写同步密钥。",true);return;}try{await navigator.clipboard.writeText(value);toast("同步密钥已复制。");}catch{$("#sync-key").type="text";$("#sync-key").select();toast("请手动复制已选中的密钥。");}});
@@ -289,5 +300,6 @@ window.addEventListener("storage",event=>{
 });
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)scheduleSync(100);});
 setInterval(()=>{if(connection&&navigator.onLine)scheduleSync(100);},60000);
+if("ResizeObserver" in window){let trendWidth=0;new ResizeObserver(entries=>{const width=Math.round(entries[0].contentRect.width);if(width&&width!==trendWidth){trendWidth=width;renderTrends();}}).observe($("#trend-overview"));}
 render();if(storageBlocked)toast("无法读取本机账本，原始数据已保留。请检查浏览器存储权限。",true);else scheduleSync(100);
 if("serviceWorker" in navigator)navigator.serviceWorker.register(new URL("../sw.js",import.meta.url),{scope:new URL("../",import.meta.url).pathname}).catch(()=>{});

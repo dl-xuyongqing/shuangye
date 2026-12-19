@@ -124,6 +124,14 @@ export function categoryHistory(state,categoryId,month,count=12){
   if(!isLedgerMonth(month))throw new Error("月份格式不正确");
   return Array.from({length:count},(_,index)=>{const itemMonth=shiftLedgerMonth(month,index-(count-1)),entry=entryFor(state,itemMonth,categoryId);return {month:itemMonth,amountCents:entry?entry.amountCents:null};});
 }
+export function ledgerHistory(state,month,count=12){
+  if(!isLedgerMonth(month))throw new Error("月份格式不正确");
+  return Array.from({length:count},(_,index)=>{
+    const itemMonth=shiftLedgerMonth(month,index-(count-1)),summary=ledgerSummary(state,itemMonth);
+    const hasIncome=summary.incomeRecorded>0,hasRepayment=summary.repaymentRecorded>0;
+    return {month:itemMonth,incomeTotal:hasIncome?summary.incomeTotal:null,repaymentTotal:hasRepayment?summary.repaymentTotal:null,balanceCents:hasIncome||hasRepayment?summary.balanceCents:null,incomeRecorded:summary.incomeRecorded,repaymentRecorded:summary.repaymentRecorded};
+  });
+}
 export function parseLedgerAmount(input){
   if(typeof input!=="string"&&typeof input!=="number")throw new Error("请输入有效金额");
   const text=String(input).trim().replace(/[,，\s]/g,"");
