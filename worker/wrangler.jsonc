@@ -11,8 +11,8 @@
     {
       "binding": "DB",
       "database_name": "shuangye",
-      // 这是新项目的独立 D1。请先创建新的数据库，再填入 Cloudflare 返回的 database_id。
-      "database_id": "00000000-0000-0000-0000-000000000000",
+      // 这是双页的独立 D1，不要与旧项目共用。
+      "database_id": "894ee9c0-824d-428a-afd3-68d83bd9e753",
       "migrations_dir": "migrations"
     }
   ],

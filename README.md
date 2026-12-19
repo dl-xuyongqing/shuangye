@@ -47,7 +47,7 @@
 - 记账状态：`shuangye:ledger:state:v1`
 - 记账云端连接：`shuangye:ledger:cloud:v1`（只保存派生凭证）
 - 离线缓存前缀：`shuangye-shell-`
-- Worker 名称：`shuangye-api`，D1 名称：`shuangye`。数据库 UUID 是占位值，必须换成自己新建的 D1 的 UUID，不能直接部署占位配置。
+- Worker 名称：`shuangye-api`，D1 名称：`shuangye`。`worker/wrangler.jsonc` 已填入本项目的 D1 UUID；如果复制本项目另建实例，请换成你自己新建的 D1 的 UUID。
 - 旧的 `lulema-v2:*` 本机存储键会在首次读取时自动迁移到新键，已录入的记录不会丢失；旧键保留作只读备份。
 
 如果沿用更早版本的数据，请先在旧项目中导出 JSON，再到节奏记录的“同步与备份”中导入。旧项目不要与双页连接同一份 D1 数据；备份格式为 v3，旧版页面无法识别“克制”（`restrained`）状态。
@@ -80,7 +80,7 @@ npm test
 
 ## 配置新的 Cloudflare Worker + D1
 
-需要你自己的 Cloudflare 账号。请为这个项目创建独立的 D1，不要填其他项目的数据库 UUID。
+如果要另行部署一份实例，需要你自己的 Cloudflare 账号。请为这个项目创建独立的 D1，不要填其他项目的数据库 UUID。
 
 ```powershell
 npm ci
