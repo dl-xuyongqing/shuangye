@@ -15,6 +15,25 @@ export function responseJson(value,status=200,origin=null) {
   if(origin){headers["Access-Control-Allow-Origin"]=origin;headers.Vary="Origin";}
   return new Response(JSON.stringify(value),{status,headers});
 }
+const RATE_LIMIT_WINDOW_SECONDS=60;
+async function enforceRateLimit(request,env) {
+  // Cloudflare 在边缘写入 CF-Connecting-IP，客户端无法伪造；拿不到时归入同一个兜底桶。
+  const ip=request.headers.get("CF-Connecting-IP")||"unknown";
+  const checks=[["API_RATE_LIMITER",`read:${ip}`]];
+  if(request.method==="POST")checks.push(["API_WRITE_RATE_LIMITER",`write:${ip}`]);
+  for(const [name,key] of checks) {
+    const limiter=env[name];
+    // 限流是访问 D1 前的保护。绑定缺失时宁可拒绝请求，也不要让数据库裸露。
+    if(!limiter||typeof limiter.limit!=="function") {
+      console.error("shuangye rate limiter binding missing",name);
+      throw new HttpError(503,"同步限流尚未生效，请重新部署 Worker");
+    }
+    let result;
+    try{result=await limiter.limit({key});}
+    catch(error){console.error("shuangye rate limiter failed",error?.name);throw new HttpError(503,"同步限流暂时不可用，请稍后重试");}
+    if(!result?.success)throw new HttpError(429,"请求过于频繁，请稍后再试");
+  }
+}
 export async function ownerId(request) {
   const auth=request.headers.get("Authorization")||"";
   const key=auth.startsWith("Bearer ")?auth.slice(7):"";
@@ -145,6 +164,7 @@ export default {
       origin=allowedOrigin(request,env);
       if(request.method==="OPTIONS")return new Response(null,{status:204,headers:{...(origin?{"Access-Control-Allow-Origin":origin}:{}),"Access-Control-Allow-Methods":"GET, POST, OPTIONS","Access-Control-Allow-Headers":"Authorization, Content-Type","Access-Control-Max-Age":"86400",Vary:"Origin"}});
       const path=new URL(request.url).pathname;
+      await enforceRateLimit(request,env);
       if(path==="/api/health"&&request.method==="GET")return responseJson({ok:true,service:"shuangye"},200,origin);
       if(path.startsWith("/api/ledger/")) {
         if(!["/api/ledger/state","/api/ledger/sync"].includes(path))throw new HttpError(404,"接口不存在");
@@ -171,7 +191,11 @@ export default {
       }
       return responseJson(await readState(env.DB,owner,multiple),200,origin);
     } catch(error) {
-      if(error instanceof HttpError)return responseJson({error:error.message},error.status,origin);
+      if(error instanceof HttpError) {
+        const response=responseJson({error:error.message},error.status,origin);
+        if(error.status===429)response.headers.set("Retry-After",String(RATE_LIMIT_WINDOW_SECONDS));
+        return response;
+      }
       console.error("shuangye database request failed",error?.name);
       return responseJson({error:"云端暂时不可用，请确认数据库迁移已执行，稍后重试"},503,origin);
     }

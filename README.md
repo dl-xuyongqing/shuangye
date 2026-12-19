@@ -41,6 +41,7 @@
 - 记账接口不会收到原始密钥：前端用 WebCrypto HMAC-SHA256 按固定标签派生出一把 `lf_` 开头的记账专用凭证。服务端只接受派生凭证访问记账接口；原始密钥无法访问账本，派生凭证也无法访问节奏记录接口。
 - 两边在 D1 中使用完全独立的数据表、校验规则、合并逻辑和本机存储键。记账的云端连接单独保存，断开记账连接不会影响严于律己。
 - 这里做的是访问权限与数据空间隔离，不是端到端加密。Cloudflare 账户的管理者仍可读取 D1 数据；同一源站的脚本若被攻破，也不在隔离范围内。
+- Worker 在查询 D1 前按来源 IP 限流：所有非预检请求每个 60 秒窗口最多 120 次，其中 POST 同步请求再加一道每 60 秒最多 20 次。超出时返回 HTTP 429 和 `Retry-After: 60`，前端显示“请求过于频繁，请稍后再试”，本机记录不受影响。限流使用 Workers 原生的 Rate Limiting 绑定（[wrangler.jsonc](worker/wrangler.jsonc) 的 `ratelimits`），不读写 D1、不计 D1 行数。它的计数按 Cloudflare 节点近似、按 `CF-Connecting-IP` 区分，不是严格的全球上限：换 IP 的分布式攻击仍可能消耗每日额度。缺少限流绑定时 Worker 返回 503 并拒绝同步，不会绕过限流直接访问数据库。
 
 ## 本机存储与隔离
 
@@ -98,6 +99,8 @@ npx wrangler d1 create shuangye
 npm run db:migrate
 npm run worker:deploy
 ```
+
+[wrangler.jsonc](worker/wrangler.jsonc) 已包含两个限流绑定：`API_RATE_LIMITER`（120 次/60 秒）和 `API_WRITE_RATE_LIMITER`（20 次/60 秒）。它们会随 `npm run worker:deploy` 一起上传，不需要另外创建资源。`namespace_id` 必须在同一 Cloudflare 账号内唯一（这里使用 `2026121901`、`2026121902`；如与账号里其它 Worker 冲突，改成别的正整数字符串），否则会共享计数。调整阈值就改对应的 `simple.limit`，`period` 只能是 10 或 60 秒；Wrangler 需为 4.36 以上版本。
 
 数据库迁移依次为：
 

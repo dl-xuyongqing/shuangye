@@ -16,5 +16,19 @@
       "migrations_dir": "migrations"
     }
   ],
+  // Workers 原生 Rate Limiting 绑定：在访问 D1 之前按来源 IP 限流，不读写 D1。
+  // namespace_id 在 Cloudflare 账号内必须唯一，否则会与别的 Worker 共享计数。
+  "ratelimits": [
+    {
+      "name": "API_RATE_LIMITER",
+      "namespace_id": "2026121901",
+      "simple": { "limit": 120, "period": 60 }
+    },
+    {
+      "name": "API_WRITE_RATE_LIMITER",
+      "namespace_id": "2026121902",
+      "simple": { "limit": 20, "period": 60 }
+    }
+  ],
   "observability": { "enabled": false }
 }

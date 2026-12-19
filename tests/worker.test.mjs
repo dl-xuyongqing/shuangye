@@ -11,9 +11,13 @@ class D1 {
   prepare(sql){const db=this.db;return {bind(...params){return {async all(){return {results:db.prepare(sql).all(...params)};},async first(){return db.prepare(sql).get(...params)||null;},query(){return {results:db.prepare(sql).all(...params)};}};}};}
   async batch(queries){this.db.exec("BEGIN");try{const result=queries.map(q=>q.query());this.db.exec("COMMIT");return result;}catch(error){this.db.exec("ROLLBACK");throw error;}}
 }
-function setup(){const db=new D1(),key=createSyncKey(),env={DB:db,ALLOWED_ORIGINS:"https://dl-xuyongqing.github.io"};
-  async function call(path,body,customKey=key,origin="https://dl-xuyongqing.github.io"){
-    return worker.fetch(new Request(`https://api.example${path}`,{method:body?"POST":"GET",headers:{Origin:origin,Authorization:`Bearer ${customKey}`,"Content-Type":"application/json"},...(body?{body:JSON.stringify(body)}:{})}),env);
+function createLimiter(max=Infinity){
+  const counts=new Map();let calls=0;
+  return {async limit({key}){calls++;const count=(counts.get(key)||0)+1;counts.set(key,count);return {success:count<=max};},get calls(){return calls;}};
+}
+function setup({readLimit=Infinity,writeLimit=Infinity}={}){const db=new D1(),key=createSyncKey(),env={DB:db,ALLOWED_ORIGINS:"https://dl-xuyongqing.github.io",API_RATE_LIMITER:createLimiter(readLimit),API_WRITE_RATE_LIMITER:createLimiter(writeLimit)};
+  async function call(path,body,customKey=key,origin="https://dl-xuyongqing.github.io",ip="203.0.113.7"){
+    return worker.fetch(new Request(`https://api.example${path}`,{method:body?"POST":"GET",headers:{Origin:origin,Authorization:`Bearer ${customKey}`,"Content-Type":"application/json","CF-Connecting-IP":ip},...(body?{body:JSON.stringify(body)}:{})}),env);
   }return {db,key,env,call};
 }
 test("真实 SQLite 执行迁移和批量写入，用户空间隔离",async()=>{
@@ -40,7 +44,7 @@ test("跨域、密钥、输入和方法检查",async()=>{
   assert.equal((await call("/api/health")).status,200);assert.equal((await call("/unknown")).status,404);assert.equal((await call("/api/v2/state",emptyState())).status,405);
 });
 test("数据库未配置和超前设备时钟有明确错误",async()=>{
-  const req=new Request("https://api.example/api/state",{headers:{Authorization:`Bearer ${createSyncKey()}`}});const res=await worker.fetch(req,{});assert.equal(res.status,503);
+  const req=new Request("https://api.example/api/state",{headers:{Authorization:`Bearer ${createSyncKey()}`,"CF-Connecting-IP":"203.0.113.7"}});const res=await worker.fetch(req,{API_RATE_LIMITER:createLimiter(),API_WRITE_RATE_LIMITER:createLimiter()});assert.equal(res.status,503);assert.match((await res.json()).error,/数据库尚未配置/);
   const s=setRecord(emptyState(),"2026-11-01","reset","2026-11-01T08:00:00Z",1000000);assert.throws(()=>checkPayload(s,0),/设备时间/);
 });
 test("云端拒绝未来事件且不写入，接受当前事件和设备时区日期",async()=>{
@@ -121,4 +125,44 @@ test("记账接口拒绝不合法数据和超前时间",async()=>{
   let future=structuredClone(s);future.entries[Object.keys(future.entries)[0]].updatedAt=Date.now()+600000;assert.equal((await call("/api/ledger/sync",future,derived)).status,400);
   assert.equal((await call("/api/ledger/unknown",null,derived)).status,404);
   assert.equal((await call("/api/ledger/sync",mergeLedgerStates(s,emptyLedgerState()),"lu_bad")).status,401);
+});
+test("读取接口按来源 IP 限流，超限返回 429 且不再访问 D1",async()=>{
+  const {call,db,env}=setup({readLimit:2});
+  assert.equal((await call("/api/v2/state")).status,200);
+  assert.equal((await call("/api/v2/state")).status,200);
+  let prepares=0;const prepare=db.prepare.bind(db);db.prepare=(...args)=>{prepares++;return prepare(...args);};
+  const blocked=await call("/api/v2/state");
+  assert.equal(blocked.status,429);
+  assert.equal(blocked.headers.get("Retry-After"),"60");
+  assert.equal(blocked.headers.get("Access-Control-Allow-Origin"),"https://dl-xuyongqing.github.io");
+  assert.match((await blocked.json()).error,/频繁/);
+  assert.equal(prepares,0);
+  assert.equal((await call("/api/v2/state",null,undefined,undefined,"198.51.100.9")).status,200);
+  assert.equal(env.API_WRITE_RATE_LIMITER.calls,0);
+});
+test("写接口额外按来源 IP 限流，读取额度不受影响",async()=>{
+  const {call,env}=setup({writeLimit:1});
+  const state=setRecord(emptyState(),"2026-11-01","reset","2026-11-01T08:00:00Z",1);
+  assert.equal((await call("/api/v2/sync",state)).status,200);
+  const blocked=await call("/api/v2/sync",state);
+  assert.equal(blocked.status,429);
+  assert.equal(blocked.headers.get("Retry-After"),"60");
+  assert.equal(env.API_WRITE_RATE_LIMITER.calls,2);
+  assert.equal((await call("/api/v2/state")).status,200);
+  assert.equal(env.API_WRITE_RATE_LIMITER.calls,2);
+});
+test("预检请求不占限流额度，缺少限流绑定时拒绝访问 D1",async()=>{
+  const {env}=setup({readLimit:0});
+  const preflight=await worker.fetch(new Request("https://api.example/api/v2/sync",{method:"OPTIONS",headers:{Origin:"https://dl-xuyongqing.github.io"}}),env);
+  assert.equal(preflight.status,204);
+  assert.equal(env.API_RATE_LIMITER.calls,0);
+  const {call,db,env:missing}=setup();delete missing.API_RATE_LIMITER;
+  let prepares=0;const prepare=db.prepare.bind(db);db.prepare=(...args)=>{prepares++;return prepare(...args);};
+  const response=await call("/api/v2/state");
+  assert.equal(response.status,503);
+  assert.match((await response.json()).error,/限流/);
+  assert.equal(prepares,0);
+  const write=setup(),state=setRecord(emptyState(),"2026-11-01","reset","2026-11-01T08:00:00Z",1);delete write.env.API_WRITE_RATE_LIMITER;
+  assert.equal((await write.call("/api/v2/sync",state)).status,503);
+  assert.equal((await write.call("/api/v2/state")).status,200);
 });
