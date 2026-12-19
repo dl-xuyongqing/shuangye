@@ -1,0 +1,119 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 384" role="img" aria-labelledby="title desc">
+  <title id="title">暖色账本、金币与小绿植</title>
+  <desc id="desc">暖杏色背景上，一扇拱窗里放着金币、硬币叠和一本翻开的账本，账本上有上升的小柱状图和一支笔。</desc>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2=".7">
+      <stop offset="0" stop-color="#fff9ef"/>
+      <stop offset=".48" stop-color="#fbf0e2"/>
+      <stop offset="1" stop-color="#f4e0ce"/>
+    </linearGradient>
+    <linearGradient id="frame" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#fffdf7"/>
+      <stop offset="1" stop-color="#f6e7d4"/>
+    </linearGradient>
+    <linearGradient id="niche" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#fbe8d6"/>
+      <stop offset="1" stop-color="#f3d6bc"/>
+    </linearGradient>
+    <linearGradient id="page" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#fffdf7"/>
+      <stop offset="1" stop-color="#f6eedf"/>
+    </linearGradient>
+    <clipPath id="archClip">
+      <path d="M410 384V204a100 100 0 0 1 200 0v180Z"/>
+    </clipPath>
+    <path id="sprig" d="M0 0C8-14 24-18 36-9 29 5 13 10 0 0Z"/>
+  </defs>
+
+  <rect width="640" height="384" fill="url(#bg)"/>
+  <circle cx="364" cy="78" r="70" fill="#fff" opacity=".3"/>
+  <circle cx="557" cy="47" r="44" fill="#fff" opacity=".24"/>
+  <circle cx="295" cy="355" r="88" fill="#fff" opacity=".18"/>
+
+  <!-- 左侧记账纸页般的细线与留白 -->
+  <g fill="none" stroke="#d9bca4" stroke-linecap="round" opacity=".55">
+    <path d="M32 353h151m-151 11h103m-103 11h74" stroke-width="1.2" stroke-dasharray="2 8"/>
+    <path d="M221 369c11-17 26-26 48-31m-30 22c-14-1-23-7-31-19m36 7c12-3 20-10 26-21" stroke-width="1.2"/>
+  </g>
+  <g fill="#e2c5aa" opacity=".72">
+    <circle cx="44" cy="312" r="3.5"/>
+    <circle cx="228" cy="342" r="2.6"/>
+    <circle cx="306" cy="360" r="4"/>
+    <circle cx="346" cy="116" r="3"/>
+  </g>
+
+  <path d="M403 384V208a112 112 0 0 1 224 0v176Z" fill="#d6b397" opacity=".26"/>
+  <path d="M394 384V207a114 114 0 0 1 228 0v177Z" fill="url(#frame)" stroke="#ead5bd" stroke-width="2"/>
+  <path d="M404 384V208a104 104 0 0 1 208 0v176Z" fill="none" stroke="#f0dfca" stroke-width="1.2"/>
+
+  <g clip-path="url(#archClip)">
+    <rect x="410" y="104" width="200" height="280" fill="url(#niche)"/>
+    <circle cx="514" cy="184" r="82" fill="#fff" opacity=".2"/>
+    <circle cx="514" cy="184" r="64" fill="none" stroke="#daad8a" stroke-width="1.3" stroke-dasharray="2 6" opacity=".7"/>
+    <circle cx="514" cy="184" r="51" fill="#e8b78e"/>
+    <circle cx="514" cy="184" r="43" fill="#efc5a0"/>
+    <circle cx="514" cy="184" r="35" fill="none" stroke="#d29d77" stroke-width="1.2" opacity=".7"/>
+    <!-- 手绘的 ¥ 符号 -->
+    <g fill="none" stroke="#9c694a" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="m502 168 12 14 12-14m-12 14v20m-10-12h20m-20 7h20"/>
+    </g>
+    <g fill="none" stroke="#b38669" stroke-linecap="round" opacity=".8">
+      <path d="M576 141v12m-6-6h12" stroke-width="1.5"/>
+      <path d="M444 162v8m-4-4h8" stroke-width="1.3"/>
+    </g>
+    <circle cx="584" cy="188" r="4" fill="#f8e2ca"/>
+    <circle cx="449" cy="206" r="2.8" fill="#f8e2ca"/>
+
+    <!-- 硬币叠 -->
+    <g>
+      <ellipse cx="450" cy="354" rx="36" ry="10" fill="#c8916e" opacity=".25"/>
+      <rect x="416" y="332" width="68" height="16" rx="8" fill="#d9a27c"/>
+      <ellipse cx="450" cy="332" rx="34" ry="9" fill="#edc29e"/>
+      <rect x="421" y="315" width="58" height="15" rx="7.5" fill="#e0aa82"/>
+      <ellipse cx="450" cy="315" rx="29" ry="8" fill="#f2caa7"/>
+      <rect x="425" y="300" width="50" height="14" rx="7" fill="#dba47d"/>
+      <ellipse cx="450" cy="300" rx="25" ry="7" fill="#efc29d"/>
+      <path d="M438 331v6m12-8v6m12-7v6" stroke="#d49a72" stroke-width="1.3" stroke-linecap="round" opacity=".8"/>
+    </g>
+  </g>
+  <path d="M410 384V204a100 100 0 0 1 200 0v180" fill="none" stroke="#fffaf1" stroke-width="3.2"/>
+
+  <!-- 账本 -->
+  <g transform="rotate(-7 516 313)">
+    <rect x="440" y="230" width="170" height="184" rx="16" fill="#9f7054" opacity=".2" transform="translate(8 7)"/>
+    <rect x="430" y="222" width="170" height="186" rx="16" fill="#345b4d"/>
+    <rect x="438" y="223" width="155" height="184" rx="10" fill="#f7eedc"/>
+    <rect x="444" y="229" width="143" height="172" rx="8" fill="url(#page)"/>
+    <path d="M444 231c0-4 3-6 8-6h13v178h-13c-5 0-8-2-8-6Z" fill="#eadfca" opacity=".72"/>
+    <path d="M476 249h83m-83 14h59" fill="none" stroke="#c7b9a1" stroke-width="2" stroke-linecap="round"/>
+    <path d="M480 326h84M480 337h84M480 348h84M480 359h84" fill="none" stroke="#e6dcc8" stroke-width="1"/>
+    <g>
+      <rect x="491" y="307" width="13" height="18" rx="3" fill="#c5d8b1"/>
+      <rect x="511" y="297" width="13" height="28" rx="3" fill="#acc79b"/>
+      <rect x="531" y="286" width="13" height="39" rx="3" fill="#8daf83"/>
+      <path d="m491 288 20-11 16 2 23-16" fill="none" stroke="#c48d69" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+      <circle cx="550" cy="263" r="2.8" fill="#c48d69"/>
+    </g>
+    <rect x="558" y="224" width="9" height="52" rx="2" fill="#c98867"/>
+    <path d="m558 276 4.5 8 4.5-8Z" fill="#b37255"/>
+  </g>
+
+  <!-- 斜放的笔 -->
+  <g transform="rotate(-32 579 361)">
+    <rect x="543" y="357" width="92" height="8" rx="4" fill="#426854"/>
+    <rect x="580" y="357" width="17" height="8" fill="#d9ad8a"/>
+    <path d="m635 357 10 4-10 4Z" fill="#e8c09e"/>
+    <path d="m540 357-11 4 11 4Z" fill="#d29c76"/>
+    <path d="m535 360 5 2-5 2Z" fill="#fff6e8"/>
+  </g>
+
+  <!-- 前景绿植 -->
+  <g fill="none" stroke="#567b61" stroke-linecap="round">
+    <path d="M648 383c-22-31-19-68-35-102m22 62c-20-15-29-34-33-55" stroke-width="2.2"/>
+  </g>
+  <use href="#sprig" transform="translate(619 355) rotate(-145) scale(.92)" fill="#5e876b"/>
+  <use href="#sprig" transform="translate(612 325) rotate(-35) scale(.78)" fill="#89a981"/>
+  <use href="#sprig" transform="translate(608 299) rotate(-148) scale(.7)" fill="#719674"/>
+  <use href="#sprig" transform="translate(601 277) rotate(-84) scale(.58)" fill="#527a61"/>
+  <use href="#sprig" transform="translate(631 375) rotate(-30) scale(.75)" fill="#a8c096"/>
+</svg>

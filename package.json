@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "description": "双页：环形入口、节奏记录（含忍住了）与手动记账的私密个人工具，支持 Cloudflare D1 同步",
+  "description": "双页：卡片入口、严于律己的节奏记录与手动记账的私密个人工具，支持 Cloudflare D1 同步",
   "scripts": {
     "dev": "node scripts/serve.mjs",
     "test": "node --test tests/*.test.mjs",

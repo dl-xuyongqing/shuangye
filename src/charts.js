@@ -1,13 +1,13 @@
 import {chartStatistics} from "./model.js";
 
 const VIEWS={
-  yearly:{title:"每年撸了次数",column:"年份",next:"年份"},
-  monthly:{title:"每月撸了次数",column:"月份",next:"月份"},
-  weekly:{title:"月内每周撸了次数",column:"周段",next:"周段"},
-  daily:{title:"每日撸了次数",column:"日期",next:null}
+  yearly:{title:"每年冲动次数",column:"年份",next:"年份"},
+  monthly:{title:"每月冲动次数",column:"月份",next:"月份"},
+  weekly:{title:"月内每周冲动次数",column:"周段",next:"周段"},
+  daily:{title:"每日冲动次数",column:"日期",next:null}
 };
 const pointStatus=(point,today)=>point.future?"未到日期":!point.tracked?"未纳入统计":point.end>today?"统计至今天":"已统计";
-const pointCount=point=>point.future?"—":`${point.count} 次撸了`;
+const pointCount=point=>point.future?"—":`${point.count} 次“冲动了”`;
 const pointText=(point,today)=>`${point.label} · ${pointCount(point)}${pointStatus(point,today)==="已统计"?"":` · ${pointStatus(point,today)}`}`;
 
 // 原生 SVG 支持离线查看，点击年份、月份和周段可逐层下钻。
@@ -60,9 +60,9 @@ function renderBreadcrumbs(selection) {
 export function renderCharts(state,today,selection={},type="bar") {
   const stats=chartStatistics(state,today,selection),{dimension,year,month,week}=stats.selection,view=VIEWS[dimension];
   const period=dimension==="yearly"?"全部年份":dimension==="monthly"?`${year} 年`:dimension==="weekly"?`${year} 年 ${month} 月`:`${year} 年 ${month} 月 · 第 ${week} 周`;
-  const note=dimension==="weekly"||dimension==="daily"?"每月分为四个周段：1–7 日、8–14 日、15–21 日、22 日至月底。“撸了”次数只累计所选月份内的记录，“忍住了”不计入次数。":"按自然年、自然月累计“撸了”次数，每条“撸了”记录计 1 次；“忍住了”不计入次数。";
-  const instruction=view.next?`点击${view.next}的柱子或下方明细，查看下一级次数。`:"悬停或轻点某一天，查看当天“撸了”次数。";
-  document.querySelector("#chart-summary").textContent=`${period} · 共 ${stats.total} 次撸了 · 纳入统计 ${stats.trackedDays} 天`;
+  const note=dimension==="weekly"||dimension==="daily"?"每月分为四个周段：1–7 日、8–14 日、15–21 日、22 日至月底。“冲动了”次数只累计所选月份内的记录，“忍住了”不计入次数。":"按自然年、自然月累计“冲动了”次数，每条“冲动了”记录计 1 次；“忍住了”不计入次数。";
+  const instruction=view.next?`点击${view.next}的柱子或下方明细，查看下一级次数。`:"悬停或轻点某一天，查看当天“冲动了”次数。";
+  document.querySelector("#chart-summary").textContent=`${period} · 共 ${stats.total} 次“冲动了” · 纳入统计 ${stats.trackedDays} 天`;
   for(const [key,count] of Object.entries(stats.counts))document.querySelector(`#count-${key}`).textContent=count;
   const yearSelect=document.querySelector("#chart-year");
   const years=[...new Set([...stats.years,year])].sort((a,b)=>b-a),yearKey=years.join(",");
@@ -79,7 +79,7 @@ export function renderCharts(state,today,selection={},type="bar") {
   document.querySelectorAll("#chart-dimension [data-dimension]").forEach(el=>el.setAttribute("aria-pressed",String(el.dataset.dimension===dimension)));
   document.querySelectorAll("#chart-type [data-chart-type]").forEach(el=>el.setAttribute("aria-pressed",String(el.dataset.chartType===type)));
   renderBreadcrumbs(stats.selection);
-  drawChart(stats.points,{type,label:`${period}${view.title}，总计 ${stats.total} 次撸了`,description:note,dimension,today});
+  drawChart(stats.points,{type,label:`${period}${view.title}，总计 ${stats.total} 次“冲动了”`,description:note,dimension,today});
   const svg=document.querySelector("#statistics-chart");
   const showPoint=event=>{const target=event.target.closest("[data-chart-index]");if(!target)return null;const point=stats.points[Number(target.dataset.chartIndex)];document.querySelector("#chart-point-detail").textContent=pointText(point,today);return point;};
   const drilldown=point=>{if(point?.drilldown&&!point.future)svg.dispatchEvent(new CustomEvent("chart-drilldown",{bubbles:true,detail:point.drilldown}));};

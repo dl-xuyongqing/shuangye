@@ -15,3 +15,20 @@
 @media(max-width:380px){.ledger-main{padding:0 14px 22px}.ledger-sidebar{padding-left:14px}.row-bar{display:none}.compare-cards{grid-template-columns:1fr}.history-chart{gap:2px}.history-bar small{font-size:7px}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{animation:none!important;transition:none!important}}
 #compare-current[data-missing=true]{font-family:var(--font);font-size:14px;font-weight:500;color:#9ca898;line-height:34px}
+
+/* 手机端侧栏收起后，在页头保留明确的功能入口返回标识。 */
+.mobile-back{display:none}
+@media(max-width:900px){
+  .ledger-sidebar{display:flex;flex-direction:row;align-items:center;justify-content:space-between;gap:12px}
+  .mobile-back{display:inline-flex;align-items:center;gap:5px;flex-shrink:0;padding:7px 11px;border:1px solid #dce6d1;border-radius:999px;background:#fffdf9d9;color:#58754f;font-size:11px;font-weight:600;white-space:nowrap;transition:background .2s,border-color .2s}
+  .mobile-back:hover{background:#fff;border-color:#bdceb0}
+  .mobile-back svg{width:13px;height:13px;stroke-width:1.9}
+  .mobile-back:focus-visible{outline:3px solid #86a27a;outline-offset:3px}
+}
+@media(max-width:680px){
+  .mobile-back{padding:6px 10px;font-size:10px}
+}
+@media(max-width:380px){
+  .mobile-back{padding:6px 9px}
+  .mobile-back svg{width:12px;height:12px}
+}

@@ -10,7 +10,7 @@ try {const saved=loadCloud();if(saved)connection=validateConnection(saved);} cat
 let today=dateKey(),viewDate=parseDate(today),editingDate=today,editingId=null,chartType="bar";
 let chartSelection={dimension:"monthly",year:Number(today.slice(0,4)),month:Number(today.slice(5,7)),week:Math.min(4,Math.ceil(Number(today.slice(-2))/7))};
 let syncRunning=false,syncAgain=false,syncTimer=null,toastTimer=null,lastSync=null,lastError="";
-const STATUS_LABEL={reset:"撸了",restrained:"忍住了"};
+const STATUS_LABEL={reset:"冲动了",restrained:"忍住了"};
 const formatMonth=new Intl.DateTimeFormat("zh-CN",{year:"numeric",month:"long"});
 const formatFull=new Intl.DateTimeFormat("zh-CN",{year:"numeric",month:"long",day:"numeric",weekday:"long"});
 const formatShort=new Intl.DateTimeFormat("zh-CN",{month:"long",day:"numeric",hour:"2-digit",minute:"2-digit",hour12:false});
@@ -36,17 +36,17 @@ function render() {
   $("#month-ratio").textContent=summary.ratio===null?"—":summary.ratio;
   $("#ratio-unit").textContent=summary.ratio===null?"":" %";
   $("#ratio-note").textContent=summary.monthTotal?`本月纳入 ${summary.monthTotal} 天`:"首次记录后开始统计";
-  $("#tracking-period").textContent=summary.firstOccurredAt?`统计从 ${formatShort.format(new Date(summary.firstOccurredAt))} 到现在，今天按当前记录计算。`:"记录第一次“撸了”或“忍住了”后开始统计，之前的日期不计入。";
+  $("#tracking-period").textContent=summary.firstOccurredAt?`统计从 ${formatShort.format(new Date(summary.firstOccurredAt))} 到现在，今天按当前记录计算。`:"记录第一次“冲动了”或“忍住了”后开始统计，之前的日期不计入。";
   const entries=recordsForDay(state,today),resetEntries=entries.filter(r=>r.status==="reset"),restrainedEntries=entries.filter(r=>r.status==="restrained");
   const status=resetEntries.length?"reset":restrainedEntries.length?"restrained":summary.firstDate?"clear":"";
   $("#streak-description").textContent=summary.current?"一点一滴，都是属于你的进步。":summary.firstDate?"每满 24 小时，连续天数会更新。":"从今天开始，找到自己的节奏。";
   $("#streak-note").textContent=summary.firstDate?"每满 24 小时计作 1 天":"首次记录后开始计算";
-  $("#today-badge").textContent=resetEntries.length?`今天 ${resetEntries.length} 次${restrainedEntries.length?` · 忍住 ${restrainedEntries.length} 次`:""}`:restrainedEntries.length?`今天忍住了 ${restrainedEntries.length} 次`:summary.firstDate?"今天没撸":"尚未开始";
+  $("#today-badge").textContent=resetEntries.length?`今天 ${resetEntries.length} 次${restrainedEntries.length?` · 忍住 ${restrainedEntries.length} 次`:""}`:restrainedEntries.length?`今天忍住了 ${restrainedEntries.length} 次`:summary.firstDate?"今天心如止水":"尚未开始";
   $("#today-badge").className=`badge ${status||""}`;
   const activity=[];
-  if(resetEntries.length)activity.push(`${resetEntries.length} 次“撸了”`);
+  if(resetEntries.length)activity.push(`${resetEntries.length} 次“冲动了”`);
   if(restrainedEntries.length)activity.push(`${restrainedEntries.length} 次“忍住了”`);
-  $("#today-message").textContent=activity.length?`今天已记录 ${activity.join("，")}。`:"点击“撸了”或“忍住了”，开始记录自己的节奏。";
+  $("#today-message").textContent=activity.length?`今天已记录 ${activity.join("，")}。`:"点击“冲动了”或“忍住了”，开始记录自己的节奏。";
   const preview=$("#today-records");preview.replaceChildren();
   for(const record of entries.slice(0,4)) {const button=document.createElement("button");button.className=`today-record ${record.status}`;button.dataset.editRecord=record.id;button.textContent=`${new Date(record.occurredAt).toLocaleTimeString("zh-CN",{hour:"2-digit",minute:"2-digit",hour12:false})} · ${STATUS_LABEL[record.status]}`;preview.append(button);}
   renderCalendar();renderRecovery();renderStatistics();renderCloud();
@@ -78,10 +78,10 @@ function renderCalendar() {
     const detail=resets?`${resets}次${restrainedCount?`·忍${restrainedCount}`:""}`:restrainedCount?`忍${restrainedCount}`:"";
     if(detail){const count=document.createElement("small");count.className="day-count";count.textContent=detail;button.append(count);}
     const pieces=[];
-    if(resets)pieces.push(`撸了${resets}次`);
+    if(resets)pieces.push(`冲动了${resets}次`);
     if(restrainedCount)pieces.push(`忍住了${restrainedCount}次`);
-    if(tracked&&!resets&&restrainedCount)pieces.push("计入没撸");
-    button.setAttribute("aria-label",`${date}${date===today?"，今天":""}，${pieces.length?pieces.join("，"):tracked?"没撸，0次":date>today?"未来日期":"未纳入统计"}`);
+    if(tracked&&!resets&&restrainedCount)pieces.push("计入心如止水");
+    button.setAttribute("aria-label",`${date}${date===today?"，今天":""}，${pieces.length?pieces.join("，"):tracked?"心如止水，0次":date>today?"未来日期":"未纳入统计"}`);
     if(date===today)button.setAttribute("aria-current","date");
     grid.append(button);
   }
@@ -95,7 +95,7 @@ function renderRecovery() {
   $("#energy-fill").style.height=`${info.progress*100}%`;
   $("#elapsed-value").textContent=info.start?(hours>=24?`${Math.floor(hours/24)}天 ${hours%24}小时`:`${hours}小时 ${minutes}分钟`):"—";
   $("#elapsed-unit").textContent=info.start?"距离上次记录":"等待一条记录";
-  $("#recovery-caption").textContent=info.start?`${info.manual?"手动起点":"上次“撸了”"} · ${formatShort.format(new Date(info.start))}`:"记录一次“撸了”后，这里会开始计时。“忍住了”不会重置计时。";
+  $("#recovery-caption").textContent=info.start?`${info.manual?"手动起点":"上次“冲动了”"} · ${formatShort.format(new Date(info.start))}`:"记录一次“冲动了”后，这里会开始计时。“忍住了”不会重置计时。";
   const stages=["刚刚启程","一天小憩","两日积累","三日从容","五日里程碑"];
   $("#energy-stage").textContent=info.start?stages[info.stage]:"等待启程";
   $("#energy-next").textContent=!info.start?"记录后自动开始":info.nextHours?`下一节点还需 ${Math.ceil(info.nextHours)} 小时`:"已走过 120 小时";
@@ -120,7 +120,7 @@ function openDay(date,id=null) {
   const list=$("#day-records"),entries=recordsForDay(state,date);list.replaceChildren();
   const firstDate=statistics(state,today).firstDate;
   const resetCount=entries.filter(r=>r.status==="reset").length,restrainedCount=entries.filter(r=>r.status==="restrained").length;
-  $("#day-list-summary").textContent=entries.length?`当天撸了 ${resetCount} 次，忍住了 ${restrainedCount} 次。`:firstDate&&date>=firstDate?"当天没有记录，自动算作没撸。":"该日期未纳入统计，补记后会更新统计起点。";
+  $("#day-list-summary").textContent=entries.length?`当天冲动了 ${resetCount} 次，忍住了 ${restrainedCount} 次。`:firstDate&&date>=firstDate?"当天没有记录，自动算作心如止水。":"该日期未纳入统计，补记后会更新统计起点。";
   for(const entry of entries) {
     const row=document.createElement("div");row.className=`record-row ${entry.status}${entry.id===id?" editing":""}`;
     const label=document.createElement("span");label.textContent=`${STATUS_LABEL[entry.status]} · ${new Date(entry.occurredAt).toLocaleTimeString("zh-CN",{hour:"2-digit",minute:"2-digit",hour12:false})}`;
@@ -178,7 +178,7 @@ document.querySelectorAll(".checkin-button").forEach(button=>button.addEventList
   tick();const now=new Date();
   const status=button.dataset.status;
   if(!STATUS_LABEL[status])return;
-  try{if(commit(setRecord(state,dateKey(now),status,now.toISOString()))){const count=recordsForDay(state,today).filter(r=>r.status===status).length;toast(status==="reset"?`新增一条“撸了”记录，今天共 ${count} 次。`:`记下一次“忍住了”，今天共 ${count} 次。`);}}catch(error){toast(error.message,true);}
+  try{if(commit(setRecord(state,dateKey(now),status,now.toISOString()))){const count=recordsForDay(state,today).filter(r=>r.status===status).length;toast(status==="reset"?`新增一条“冲动了”记录，今天共 ${count} 次。`:`记下一次“忍住了”，今天共 ${count} 次。`);}}catch(error){toast(error.message,true);}
 }));
 $("#calendar-grid").addEventListener("click",event=>{const button=event.target.closest("[data-date]");if(button&&!button.disabled)openDay(button.dataset.date);});
 $("#previous-month").addEventListener("click",()=>{viewDate=new Date(viewDate.getFullYear(),viewDate.getMonth()-1,1,12);renderCalendar();});

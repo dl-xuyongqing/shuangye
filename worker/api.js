@@ -25,7 +25,7 @@ export async function ownerId(request) {
 export async function ledgerOwnerId(request) {
   const auth=request.headers.get("Authorization")||"";
   const key=auth.startsWith("Bearer ")?auth.slice(7):"";
-  if(!LEDGER_KEY_PATTERN.test(key))throw new HttpError(401,"记账同步凭证不正确，请使用撸了么密钥重新连接");
+  if(!LEDGER_KEY_PATTERN.test(key))throw new HttpError(401,"记账同步凭证不正确，请使用严于律己密钥重新连接");
   const digest=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(key));
   return Array.from(new Uint8Array(digest),b=>b.toString(16).padStart(2,"0")).join("");
 }

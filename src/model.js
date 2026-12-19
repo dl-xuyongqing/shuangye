@@ -35,7 +35,7 @@ export function validateRecovery(value) {
   return {start:value.start,updatedAt:value.updatedAt,mutationId:value.mutationId};
 }
 export function validateState(value) {
-  if (!value || ![1,2,FORMAT_VERSION].includes(value.version) || !value.records || typeof value.records !== "object" || Array.isArray(value.records)) throw new Error("不是有效的撸了么备份");
+  if (!value || ![1,2,FORMAT_VERSION].includes(value.version) || !value.records || typeof value.records !== "object" || Array.isArray(value.records)) throw new Error("不是有效的严于律己备份");
   const entries = Object.entries(value.records);
   if (entries.length > MAX_RECORDS) throw new Error("记录数量超出限制");
   const state=emptyState();
@@ -57,12 +57,12 @@ export function nextMutation(state, now=Date.now()) {
   return {updatedAt:Math.max(now,newest+1),mutationId:crypto.randomUUID()};
 }
 export function setRecord(state,date,status,occurredAt=null,now=Date.now()) {
-  if(status!=="reset"&&status!=="restrained") throw new Error("只需要记录“撸了”或“忍住了”，没撸会按日期自动统计");
+  if(status!=="reset"&&status!=="restrained") throw new Error("只需要记录“冲动了”或“忍住了”，心如止水会按日期自动统计");
   if(Object.keys(state.records).length>=MAX_RECORDS) throw new Error("记录空间已满，请先导出备份");
   return editRecord(state,crypto.randomUUID(),date,status,occurredAt,now);
 }
 export function editRecord(state,id,date,status,occurredAt=null,now=Date.now()) {
-  if(status!=="reset"&&status!=="restrained"&&status!==null) throw new Error("只需要记录“撸了”或“忍住了”，没撸会按日期自动统计");
+  if(status!=="reset"&&status!=="restrained"&&status!==null) throw new Error("只需要记录“冲动了”或“忍住了”，心如止水会按日期自动统计");
   const record=validateRecord({id,date,status,occurredAt:status===null?null:occurredAt,...nextMutation(state,now)});
   validateRecordTime(record);
   return {...state,records:{...state.records,[id]:record}};
@@ -210,7 +210,7 @@ export function importBackup(current,input,today=dateKey()) {
   for(const r of Object.values(imported.records).sort((a,b)=>a.date.localeCompare(b.date))) {
     if(r.date>today) throw new Error("备份包含未来日期，请检查设备日期或备份内容");
     validateRecordTime(r,Date.now(),today);
-    // 保留旧“没撸”数据用于备份和旧设备兼容；“忍住了”是独立的显式记录，统计时按没撸处理。
+    // 保留旧“心如止水”数据用于备份和旧设备兼容；“忍住了”是独立的显式记录，统计时按心如止水处理。
     if(r.status==="clear")result={...result,records:{...result.records,[r.id]:{...r,...nextMutation(result)}}};
     else result=editRecord(result,r.id,r.date,r.status,r.occurredAt);
   }

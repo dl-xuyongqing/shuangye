@@ -34,6 +34,7 @@
   <div class="ledger-shell">
     <aside class="ledger-sidebar">
       <a class="brand" href="./" aria-label="返回功能入口"><span class="brand-mark"><svg><use href="#i-ledger"/></svg></span><span>记账<small>MONTHLY MONEY NOTES</small></span></a>
+      <a class="mobile-back" href="./" aria-label="返回双页功能入口"><svg class="reverse"><use href="#i-arrow"/></svg><span>返回功能入口</span></a>
       <div class="sidebar-label">我的账本</div>
       <nav class="side-nav" aria-label="导航">
         <a class="nav-item active" href="#ledger-summary"><svg><use href="#i-trend"/></svg>月度汇总</a>
@@ -127,10 +128,10 @@
 
   <dialog id="cloud-dialog" class="modal cloud-modal">
     <div class="modal-heading"><div><div class="eyebrow">SYNC & BACKUP</div><h2>同步与备份</h2></div><button class="icon-button" type="button" data-close aria-label="关闭"><svg><use href="#i-close"/></svg></button></div>
-    <div class="privacy-note"><svg><use href="#i-shield"/></svg><p>记账和撸了么共用同一把密钥。同步时会自动派生记账专用凭证，两边的数据表互不影响。</p></div>
+    <div class="privacy-note"><svg><use href="#i-shield"/></svg><p>记账和严于律己共用同一把密钥。同步时会自动派生记账专用凭证，两边的数据表互不影响。</p></div>
     <form id="cloud-form">
       <label class="field">云端服务地址<input id="api-url" type="url" placeholder="https://shuangye-api.你的账号.workers.dev" autocomplete="off"><small>填写你为「双页」项目部署的 Cloudflare Worker 地址。</small></label>
-      <label class="field">lulema 同步密钥<div class="input-with-button"><input id="sync-key" type="password" placeholder="生成新密钥，或填入撸了么已有的密钥" autocomplete="off" spellcheck="false"><button type="button" id="toggle-key" class="text-button">显示</button></div><small>与撸了么使用同一把密钥即可；记账不会覆盖撸了么的数据。</small></label>
+      <label class="field">严于律己同步密钥<div class="input-with-button"><input id="sync-key" type="password" placeholder="生成新密钥，或填入严于律己已有的密钥" autocomplete="off" spellcheck="false"><button type="button" id="toggle-key" class="text-button">显示</button></div><small>与严于律己使用同一把密钥即可；记账不会覆盖严于律己的数据。</small></label>
       <div class="cloud-actions"><button type="button" class="secondary-button" id="generate-key">生成新密钥</button><button type="button" class="text-button" id="copy-key">复制密钥</button><button type="submit" class="primary-button" id="connect-cloud">连接并同步 <svg><use href="#i-cloud"/></svg></button></div>
       <div class="cloud-status" id="cloud-detail" role="status">尚未连接云端，账本已保存在当前浏览器。</div>
       <div class="cloud-connected" id="cloud-connected" hidden><button type="button" class="text-button" id="sync-now">立即同步</button><button type="button" class="text-button" id="disconnect-cloud">断开云端连接</button></div>

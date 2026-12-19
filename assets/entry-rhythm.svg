@@ -1,0 +1,87 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 384" role="img" aria-labelledby="title desc">
+  <title id="title">窗边生长的小树与远山</title>
+  <desc id="desc">浅绿色背景上，一扇暖白色拱窗里装着日出、层叠的山丘、一条小路和一棵正在生长的小树。</desc>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2=".6">
+      <stop offset="0" stop-color="#f5f8ed"/>
+      <stop offset=".48" stop-color="#eaf2dd"/>
+      <stop offset="1" stop-color="#dceace"/>
+    </linearGradient>
+    <linearGradient id="frame" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#fffcf3"/>
+      <stop offset="1" stop-color="#f3ead6"/>
+    </linearGradient>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#faecd8"/>
+      <stop offset="1" stop-color="#efdec4"/>
+    </linearGradient>
+    <radialGradient id="sunHalo">
+      <stop offset="0" stop-color="#f3c6a0" stop-opacity=".55"/>
+      <stop offset="1" stop-color="#f3c6a0" stop-opacity="0"/>
+    </radialGradient>
+    <clipPath id="archClip">
+      <path d="M410 384V204a100 100 0 0 1 200 0v180Z"/>
+    </clipPath>
+    <path id="leaf" d="M0 0C9-11 22-13 32-6 26 5 12 9 0 0Z"/>
+  </defs>
+
+  <rect width="640" height="384" fill="url(#bg)"/>
+  <circle cx="366" cy="88" r="74" fill="#fff" opacity=".26"/>
+  <circle cx="556" cy="48" r="42" fill="#fff" opacity=".22"/>
+  <circle cx="295" cy="348" r="88" fill="#fff" opacity=".15"/>
+
+  <!-- 左侧留白里的轻纹理，文字叠放在上方仍保持清晰 -->
+  <g fill="none" stroke="#b8cda8" stroke-linecap="round" opacity=".55">
+    <path d="M30 362c62-16 118-13 178-33" stroke-width="1.3" stroke-dasharray="2 8"/>
+    <path d="M67 376c5-17 16-29 35-37m-20 27c-14-2-22-9-27-21m29 9c11-2 19-8 25-18" stroke-width="1.2"/>
+  </g>
+  <g fill="#c4d5b5" opacity=".7">
+    <circle cx="44" cy="317" r="3.5"/>
+    <circle cx="227" cy="342" r="2.6"/>
+    <circle cx="305" cy="362" r="4"/>
+    <circle cx="346" cy="117" r="3"/>
+  </g>
+
+  <!-- 拱窗与窗外风景 -->
+  <path d="M403 384V208a112 112 0 0 1 224 0v176Z" fill="#9fba91" opacity=".25"/>
+  <path d="M394 384V207a114 114 0 0 1 228 0v177Z" fill="url(#frame)" stroke="#cfdec1" stroke-width="2"/>
+  <path d="M404 384V208a104 104 0 0 1 208 0v176Z" fill="none" stroke="#d7e3cb" stroke-width="1.2"/>
+  <g clip-path="url(#archClip)">
+    <rect x="410" y="104" width="200" height="280" fill="url(#sky)"/>
+    <circle cx="539" cy="187" r="82" fill="url(#sunHalo)"/>
+    <circle cx="539" cy="188" r="61" fill="none" stroke="#e9bc95" stroke-width="1.2" stroke-dasharray="2 6" opacity=".75"/>
+    <circle cx="539" cy="188" r="46" fill="#f1c39c"/>
+    <circle cx="539" cy="188" r="38" fill="#f4ceb0" opacity=".65"/>
+    <path d="M466 160c8-7 16-7 24 0m7-12c6-5 12-5 18 0" fill="none" stroke="#b1886a" stroke-width="1.8" stroke-linecap="round" opacity=".75"/>
+    <circle cx="460" cy="211" r="16" fill="#fff" opacity=".34"/>
+    <circle cx="579" cy="146" r="10" fill="#fff" opacity=".3"/>
+    <path d="M410 292c26-22 46-31 69-24 17 5 25 14 36 26 22-20 50-24 76-13 9 4 16 8 20 15v88H410Z" fill="#bdd1ab"/>
+    <path d="M410 317c45-27 86-14 113 3 28-22 61-23 87-9v73H410Z" fill="#91b281"/>
+    <path d="M410 348c46-16 93-14 129 0 27-11 51-8 72 3v33H410Z" fill="#73996d"/>
+    <path d="M543 384c-25-18-33-32-19-50 16-19-2-31-12-43-10-9-11-18-2-30" fill="none" stroke="#f8eedc" stroke-width="21" stroke-linecap="round"/>
+    <path d="M543 384c-25-18-33-32-19-50 16-19-2-31-12-43-10-9-11-18-2-30" fill="none" stroke="#ddcab0" stroke-width="1.2" stroke-linecap="round" stroke-dasharray="2 7" opacity=".8"/>
+
+    <!-- 小树 -->
+    <path d="M468 384c5-26-2-52 5-83" fill="none" stroke="#3d614b" stroke-width="2.8" stroke-linecap="round"/>
+    <use href="#leaf" transform="translate(466 369) rotate(-162) scale(.72)" fill="#4e785d"/>
+    <use href="#leaf" transform="translate(468 354) rotate(-24) scale(.68)" fill="#6f9775"/>
+    <use href="#leaf" transform="translate(466 339) rotate(-166) scale(.64)" fill="#7ca181"/>
+    <use href="#leaf" transform="translate(470 325) rotate(-28) scale(.6)" fill="#4e785d"/>
+    <use href="#leaf" transform="translate(468 311) rotate(-158) scale(.55)" fill="#709877"/>
+    <use href="#leaf" transform="translate(470 304) rotate(-78) scale(.6)" fill="#4e785d"/>
+  </g>
+  <path d="M410 384V204a100 100 0 0 1 200 0v180" fill="none" stroke="#fffaf0" stroke-width="3.2"/>
+
+  <!-- 窗外伸进画面的枝叶 -->
+  <g fill="none" stroke="#567c62" stroke-linecap="round">
+    <path d="M648 367c-35-20-46-48-55-79" stroke-width="2.6"/>
+    <path d="M641 386c-19-31-17-66-33-91" stroke-width="2" opacity=".85"/>
+  </g>
+  <use href="#leaf" transform="translate(617 350) rotate(-142) scale(.92)" fill="#5a8468"/>
+  <use href="#leaf" transform="translate(607 326) rotate(-35) scale(.78)" fill="#89aa82"/>
+  <use href="#leaf" transform="translate(599 303) rotate(-142) scale(.78)" fill="#709774"/>
+  <use href="#leaf" transform="translate(593 286) rotate(-70) scale(.66)" fill="#527c61"/>
+  <use href="#leaf" transform="translate(631 377) rotate(-158) scale(.86)" fill="#7fa17d"/>
+  <use href="#leaf" transform="translate(622 357) rotate(-48) scale(.7)" fill="#a9c197"/>
+  <path d="M494 254c3-5 7-5 10 0m8 7c2-3 5-3 7 0" fill="none" stroke="#476d57" stroke-width="1.3" stroke-linecap="round" opacity=".55"/>
+</svg>
