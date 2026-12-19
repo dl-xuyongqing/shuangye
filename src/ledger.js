@@ -4,6 +4,7 @@ import {loadCloud as loadLulemaCloud} from "./storage.js";
 import {createSyncKey,normalizeApiUrl,dateKey} from "./model.js";
 import {validateConnection} from "./cloud.js";
 import {deriveLedgerKey,synchronizeLedger} from "./ledger-cloud.js";
+import {createSyncScheduler} from "./sync-scheduler.js";
 
 const $=selector=>document.querySelector(selector);
 const $$=selector=>[...document.querySelectorAll(selector)];
@@ -13,7 +14,9 @@ let state=emptyLedgerState(),connection=null,storageBlocked=false;
 try{state=loadLedgerState();}catch{storageBlocked=true;}
 try{const saved=loadLedgerCloud();if(saved&&LEDGER_KEY_PATTERN.test(saved.key))connection={apiUrl:normalizeApiUrl(saved.apiUrl),key:saved.key};}catch{connection=null;}
 let selectedMonth=localMonth(),compareCategoryId=null,entryKind="income",categoryEditingId=null,categoryKind="income",returnToEntry=false;
-let syncRunning=false,syncAgain=false,syncTimer=null,toastTimer=null,lastSync=null,lastError="";
+let syncRunning=false,syncAgain=false,toastTimer=null,lastSync=null,lastError="",pendingChanges=false;
+const AUTO_SYNC_DEBOUNCE_MS=2000,AUTO_SYNC_MIN_INTERVAL_MS=30000;
+const autoSync=createSyncScheduler({run:()=>{syncNow();},debounceMs:AUTO_SYNC_DEBOUNCE_MS,minIntervalMs:AUTO_SYNC_MIN_INTERVAL_MS});
 
 function localMonth(date=new Date()){return `${date.getFullYear()}-${String(date.getMonth()+1).padStart(2,"0")}`;}
 function money(cents){return cents<0?`-¥${formatLedgerCents(-cents)}`:`¥${formatLedgerCents(cents)}`;}
@@ -26,6 +29,7 @@ function hasLedgerChanged(local,remote){return Object.keys(local.categories).len
 function commit(next,{quiet=false}={}){
   if(storageBlocked){toast("本机账本暂时无法读取。请保留浏览器中的原始数据并检查存储权限。",true);return false;}
   try{saveLedgerState(next);state=next;}catch{toast("浏览器未能保存账本，请检查存储空间或权限；这次修改未保存。",true);return false;}
+  if(!quiet)pendingChanges=true;
   render();if(!quiet)scheduleSync();return true;
 }
 
@@ -187,8 +191,8 @@ function setLedgerConnection(saved){
 function renderCloud(){
   const badge=$("#sync-status"),label=$("#sync-label"),detail=$("#cloud-detail");if(!badge)return;
   badge.classList.toggle("syncing",syncRunning);badge.classList.toggle("error",Boolean(lastError)||storageBlocked);detail.classList.toggle("error",Boolean(lastError)||storageBlocked);
-  label.textContent=storageBlocked?"存储异常":syncRunning?"正在同步":lastError?"等待同步":connection?(navigator.onLine?"云端已连接":"离线保存"):"本地保存";
-  detail.textContent=storageBlocked?"无法读取本机存储。原始数据未被覆盖，请检查浏览器权限后重新打开。":lastError?`${lastError}。本机账本仍然保留。`:syncRunning?"正在合并本机与云端账本…":connection?(lastSync?`已同步 · ${new Date(lastSync).toLocaleTimeString("zh-CN",{hour:"2-digit",minute:"2-digit"})}`:"云端已连接，正在准备同步。"):"尚未连接云端，账本已保存在当前浏览器。";
+  label.textContent=storageBlocked?"存储异常":syncRunning?"正在同步":lastError?"等待同步":connection&&pendingChanges&&navigator.onLine?"待同步":connection?(navigator.onLine?"云端已连接":"离线保存"):"本地保存";
+  detail.textContent=storageBlocked?"无法读取本机存储。原始数据未被覆盖，请检查浏览器权限后重新打开。":lastError?`${lastError}。本机账本仍然保留。`:syncRunning?"正在合并本机与云端账本…":connection&&pendingChanges?(navigator.onLine?"修改已保存到本机，稍后自动同步。":"当前离线，修改已保存在本机，联网后会自动同步。"):connection?(lastSync?`已同步 · ${new Date(lastSync).toLocaleTimeString("zh-CN",{hour:"2-digit",minute:"2-digit"})}`:"云端已连接，正在准备同步。"):"尚未连接云端，账本已保存在当前浏览器。";
   $("#cloud-connected").hidden=!connection;$("#sync-now").disabled=syncRunning;$("#connect-cloud").disabled=syncRunning;
 }
 function openCloud(){
@@ -198,15 +202,17 @@ function openCloud(){
   $("#sync-key").placeholder=connection?"已连接；要更换密钥时再填写新的 lulema 密钥":"生成新密钥，或填入撸了么已有的密钥";
   $("#sync-key").type="password";$("#toggle-key").textContent="显示";renderCloud();showDialog("#cloud-dialog");
 }
-function scheduleSync(delay=700){if(!connection)return;clearTimeout(syncTimer);syncTimer=setTimeout(()=>syncNow(),delay);}
+function scheduleSync(delay=AUTO_SYNC_DEBOUNCE_MS){if(!connection)return;autoSync.schedule(delay);}
 async function syncNow({feedback=false}={}){
   if(!connection||storageBlocked)return false;if(syncRunning){syncAgain=true;return false;}
+  autoSync.cancel();
   if(!navigator.onLine){lastError="当前离线，联网后会自动同步";renderCloud();if(feedback)toast(lastError,true);return false;}
+  autoSync.markAttempt();
   const active=connection,snapshot=state;syncRunning=true;lastError="";renderCloud();
   try{
     const remote=await synchronizeLedger(active,snapshot);if(connection!==active)return false;
     const merged=mergeLedgerStates(state,remote);if(!commit(merged,{quiet:true}))throw new Error("云端已连接，但无法保存本机副本");
-    lastSync=Date.now();lastError="";if(feedback)toast("云端与本机账本已同步");if(hasLedgerChanged(merged,remote))syncAgain=true;return true;
+    pendingChanges=hasLedgerChanged(merged,remote);lastSync=Date.now();lastError="";if(feedback)toast("云端与本机账本已同步");if(pendingChanges)syncAgain=true;return true;
   }catch(error){if(connection===active){lastError=error.message;if(feedback)toast(lastError,true);}return false;}
   finally{syncRunning=false;renderCloud();if(syncAgain){syncAgain=false;scheduleSync(300);}}
 }
@@ -268,7 +274,7 @@ $("#cloud-form").addEventListener("submit",async event=>{
   else if(success){$("#sync-key").value="";$("#sync-key").placeholder="已连接；要更换密钥时再填写新的 lulema 密钥";renderCloud();}
 });
 $("#sync-now").addEventListener("click",()=>syncNow({feedback:true}));
-$("#disconnect-cloud").addEventListener("click",()=>{try{saveLedgerCloud(null);}catch{toast("无法保存连接设置。",true);return;}connection=null;lastSync=null;lastError="";clearTimeout(syncTimer);$("#api-url").value="";$("#sync-key").value="";renderCloud();toast("已断开记账的云端连接；撸了么的连接不受影响。");});
+$("#disconnect-cloud").addEventListener("click",()=>{try{saveLedgerCloud(null);}catch{toast("无法保存连接设置。",true);return;}connection=null;lastSync=null;lastError="";autoSync.cancel();$("#api-url").value="";$("#sync-key").value="";renderCloud();toast("已断开记账的云端连接；撸了么的连接不受影响。");});
 $("#export-data").addEventListener("click",()=>{if(storageBlocked){toast("本机账本暂时无法读取。",true);return;}download(JSON.stringify({...state,exportedAt:new Date().toISOString()},null,2),`shuangye-ledger-backup-${dateKey()}.json`);toast("账本已导出，不包含同步密钥。");});
 $("#import-data").addEventListener("click",()=>$("#import-file").click());
 $("#import-file").addEventListener("change",async event=>{
@@ -278,7 +284,7 @@ $("#import-file").addEventListener("change",async event=>{
 window.addEventListener("online",()=>{lastError="";scheduleSync(100);renderCloud();});
 window.addEventListener("offline",()=>renderCloud());
 window.addEventListener("storage",event=>{
-  if(event.key===LEDGER_STATE_KEY&&event.newValue){try{state=mergeLedgerStates(state,validateLedgerState(JSON.parse(event.newValue)));render();scheduleSync();}catch{toast("另一标签页的账本无法读取，请检查数据。",true);}}
+  if(event.key===LEDGER_STATE_KEY&&event.newValue){try{state=mergeLedgerStates(state,validateLedgerState(JSON.parse(event.newValue)));pendingChanges=true;render();scheduleSync();}catch{toast("另一标签页的账本无法读取，请检查数据。",true);}}
   else if(event.key===LEDGER_CLOUD_KEY){try{connection=setLedgerConnection(loadLedgerCloud());}catch{connection=null;}renderCloud();}
 });
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)scheduleSync(100);});
