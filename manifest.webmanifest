@@ -1,0 +1,16 @@
+{
+  "id": "./",
+  "name": "双页 · 节奏与账本",
+  "short_name": "双页",
+  "description": "私密的节奏记录与手动记账：一面记录撸了、忍住了，一面看清每月收入和到期应还",
+  "lang": "zh-CN",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f5f6f0",
+  "theme_color": "#f5f6f0",
+  "icons": [
+    { "src": "./assets/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
+    { "src": "./assets/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}

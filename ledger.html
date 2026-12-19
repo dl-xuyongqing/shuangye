@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f5f6f0">
+  <meta name="description" content="手动记录每月收入与花呗、美团月付、信用卡等到期应还，按分类查看汇总、环比和同比。">
+  <meta name="referrer" content="no-referrer">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="记账">
+  <title>记账 · 每月收入与到期应还</title>
+  <link rel="icon" href="./assets/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="./assets/icon-192.png">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="stylesheet" href="./ledger.css">
+  <script src="./src/ledger.js" type="module"></script>
+</head>
+<body class="ledger-page">
+  <svg class="svg-library" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <symbol id="i-leaf" viewBox="0 0 24 24"><path d="M20 4c0 10-4 15-10 15a6 6 0 0 1-6-6C4 7 10 4 20 4Z"/><path d="m4 21 11-11M9 16v-5m0 5h5"/></symbol>
+    <symbol id="i-ledger" viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="3"/><path d="M8 8h8M8 12h3m4 0h1M8 16h3m4 0h1"/></symbol>
+    <symbol id="i-arrow" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12 4 4L19 6"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-cloud" viewBox="0 0 24 24"><path d="M7 18H6a4 4 0 0 1-.5-8A6.5 6.5 0 0 1 18 8a5 5 0 0 1 0 10h-1m-5 3V11m-3 3 3-3 3 3"/></symbol>
+    <symbol id="i-shield" viewBox="0 0 24 24"><path d="m12 3 8 3v6c0 5-8 9-8 9s-8-4-8-9V6l8-3Z"/><path d="m8 12 3 3 5-6"/></symbol>
+    <symbol id="i-trend" viewBox="0 0 24 24"><path d="M4 19V5m0 14h16M7 15l4-4 3 2 5-6"/></symbol>
+    <symbol id="i-wallet" viewBox="0 0 24 24"><path d="M4 7.5A2.5 2.5 0 0 1 6.5 5H18a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H6.5A2.5 2.5 0 0 1 4 17.5v-10Z"/><path d="M4 8h16m-4 5h3"/></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 3v12m-4-4 4 4 4-4M4 16v4h16v-4"/></symbol>
+    <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 15V3m-4 4 4-4 4 4M4 16v4h16v-4"/></symbol>
+  </svg>
+
+  <div class="ledger-shell">
+    <aside class="ledger-sidebar">
+      <a class="brand" href="./" aria-label="返回功能入口"><span class="brand-mark"><svg><use href="#i-ledger"/></svg></span><span>记账<small>MONTHLY MONEY NOTES</small></span></a>
+      <div class="sidebar-label">我的账本</div>
+      <nav class="side-nav" aria-label="导航">
+        <a class="nav-item active" href="#ledger-summary"><svg><use href="#i-trend"/></svg>月度汇总</a>
+        <a class="nav-item" href="#ledger-detail"><svg><use href="#i-wallet"/></svg>本月明细</a>
+        <button class="nav-item" type="button" data-open-categories><svg><use href="#i-plus"/></svg>分类管理</button>
+        <button class="nav-item" type="button" data-open-cloud><svg><use href="#i-cloud"/></svg>同步与备份</button>
+        <a class="nav-item" href="./"><svg><use href="#i-arrow"/></svg>返回功能入口</a>
+      </nav>
+      <div class="sidebar-note"><div class="note-mark" aria-hidden="true">¥</div><p>看清来往，<br>心里有数。</p><small>慢慢记，不必一次记完。</small></div>
+      <div class="sidebar-bottom"><svg><use href="#i-shield"/></svg><span>属于你的私人账本</span></div>
+    </aside>
+
+    <main class="ledger-main">
+      <header class="topbar">
+        <span class="topbar-label">我的账本 <span>/</span> 月度汇总</span>
+        <div class="month-switcher" aria-label="选择记账月份">
+          <button class="icon-button" id="previous-month" type="button" aria-label="上一个月"><svg class="reverse"><use href="#i-arrow"/></svg></button>
+          <label class="month-field"><input id="month-picker" type="month" aria-label="记账月份"></label>
+          <button class="icon-button" id="next-month" type="button" aria-label="下一个月"><svg><use href="#i-arrow"/></svg></button>
+        </div>
+        <button class="sync-pill" id="sync-status" type="button" data-open-cloud><span class="status-dot"></span><span id="sync-label">本地保存</span><svg><use href="#i-arrow"/></svg></button>
+      </header>
+
+      <section class="page-heading">
+        <div><div class="eyebrow">YOUR MONTH, AT A GLANCE</div><h1>这个月，心里有数<span>。</span></h1><p>手动记下每一笔收入和到期应还，慢慢看清自己的节奏。</p></div>
+        <button class="primary-button" type="button" data-open-entry><svg><use href="#i-plus"/></svg>记一笔</button>
+      </section>
+
+      <section class="kpi-grid" aria-label="所选月份汇总">
+        <article class="kpi-card income-card"><div class="kpi-top"><span class="kpi-icon"><svg><use href="#i-wallet"/></svg></span><div><p>本月收入</p><small id="income-note">已录入 0 个分类</small></div></div><strong id="income-total">¥0.00</strong></article>
+        <article class="kpi-card repayment-card"><div class="kpi-top"><span class="kpi-icon"><svg><use href="#i-ledger"/></svg></span><div><p>本月到期应还</p><small id="repayment-note">已录入 0 个应用</small></div></div><strong id="repayment-total">¥0.00</strong></article>
+        <article class="kpi-card balance-card" id="balance-card"><div class="kpi-top"><span class="kpi-icon"><svg><use href="#i-trend"/></svg></span><div><p>收入减应还</p><small id="balance-note">未录入时按 0 参与合计</small></div></div><strong id="balance-total">¥0.00</strong></article>
+      </section>
+
+      <div class="ledger-grid">
+        <section class="panel summary-panel" id="ledger-summary" aria-labelledby="summary-title">
+          <div class="panel-heading"><div><div class="eyebrow">BY CATEGORY</div><h2 id="summary-title">分类汇总</h2><p>点任意分类，可以修改它当月的金额。</p></div><span class="month-chip" id="summary-month-label"></span></div>
+          <div id="summary-groups" class="summary-groups"></div>
+        </section>
+
+        <section class="panel compare-panel" id="ledger-compare" aria-labelledby="compare-title">
+          <div class="panel-heading"><div><div class="eyebrow">COMPARE WITH TIME</div><h2 id="compare-title">同比与环比</h2><p>切换一个分类，看看它的变化。</p></div></div>
+          <label class="compare-select"><span>查看分类</span><select id="compare-category" aria-label="选择要比较的分类"></select></label>
+          <div class="compare-current-row"><div><span class="kind-tag" id="compare-kind">收入分类</span><span class="compare-name" id="compare-name"></span></div><div class="compare-current-amount"><strong id="compare-current">¥0.00</strong><small id="compare-month-caption"></small></div></div>
+          <div class="compare-cards">
+            <article class="compare-card" id="mom-card"><span class="compare-label">环比<small id="mom-period"></small></span><strong id="mom-value">—</strong><em id="mom-delta"></em><p id="mom-note"></p></article>
+            <article class="compare-card" id="yoy-card"><span class="compare-label">同比<small id="yoy-period"></small></span><strong id="yoy-value">—</strong><em id="yoy-delta"></em><p id="yoy-note"></p></article>
+          </div>
+          <div class="history-heading"><span>近 12 个月</span><small id="history-hint">悬停或轻点柱形查看金额</small></div>
+          <div class="history-wrap"><div id="history-chart" class="history-chart" role="img" aria-label="所选分类近 12 个月金额"></div></div>
+          <p class="history-reading" id="history-reading"></p>
+        </section>
+      </div>
+
+      <section class="panel detail-panel" id="ledger-detail" aria-labelledby="detail-title">
+        <div class="panel-heading"><div><div class="eyebrow">THIS MONTH'S ENTRIES</div><h2 id="detail-title">本月明细</h2><p>同一个分类每个月保留一条金额记录，可以随时修改。</p></div><button class="secondary-button" type="button" data-open-entry><svg><use href="#i-plus"/></svg>补一笔</button></div>
+        <div id="detail-list" class="detail-list"></div>
+      </section>
+
+      <p class="ledger-note"><strong>记账口径</strong>　收入按实际到账金额填写；每个应用填写当月到期应还金额。没有录入和录入 0 元会分开显示；上期没有数据时显示“暂无可比数据”，上期为 0 且本期大于 0 时显示“新增”，不计算无限大的百分比。</p>
+      <footer class="page-footer"><span>每一笔，都是生活留下的线索。</span><span>记账 <i>·</i> 看清来往，心里有数</span></footer>
+    </main>
+  </div>
+
+  <dialog id="entry-dialog" class="modal">
+    <form id="entry-form">
+      <div class="modal-heading"><div><div class="eyebrow">RECORD A NUMBER</div><h2 id="entry-dialog-title">记一笔</h2></div><button class="icon-button" type="button" data-close aria-label="关闭"><svg><use href="#i-close"/></svg></button></div>
+      <p class="muted" id="entry-month-label"></p>
+      <input id="entry-id" type="hidden">
+      <div class="kind-tabs" id="entry-kind-tabs" role="group" aria-label="记录类型"><button type="button" data-kind="income" aria-pressed="true">收入</button><button type="button" data-kind="repayment" aria-pressed="false">到期应还</button></div>
+      <label class="field">分类<select id="entry-category" required></select></label>
+      <div class="field-link"><button type="button" id="entry-new-category">+ 新增分类</button></div>
+      <label class="field">金额（元）<input id="entry-amount" inputmode="decimal" autocomplete="off" placeholder="0.00" required><small>支持两位小数；填 0 表示这个月已核实、金额为零。</small></label>
+      <div class="modal-actions"><button type="button" id="entry-delete" class="text-button danger" hidden>删除这笔记录</button><button class="primary-button" type="submit">保存记录 <svg><use href="#i-check"/></svg></button></div>
+    </form>
+  </dialog>
+
+  <dialog id="category-dialog" class="modal category-modal">
+    <div class="modal-heading"><div><div class="eyebrow">YOUR OWN CATEGORIES</div><h2>分类管理</h2></div><button class="icon-button" type="button" data-close aria-label="关闭"><svg><use href="#i-close"/></svg></button></div>
+    <p class="muted">收入分类和到期应还应用分开管理，分类名称由你自己填写。</p>
+    <form id="category-form">
+      <input id="category-id" type="hidden">
+      <div class="kind-tabs" id="category-kind-tabs" role="group" aria-label="分类类型"><button type="button" data-kind="income" aria-pressed="true">收入分类</button><button type="button" data-kind="repayment" aria-pressed="false">还款应用</button></div>
+      <label class="field">分类名称<input id="category-name" maxlength="24" placeholder="例如：工资、花呗、信用卡" autocomplete="off" required></label>
+      <div class="modal-actions"><button type="button" id="category-cancel-edit" class="text-button" hidden>取消改名</button><button class="primary-button" type="submit" id="category-submit">添加分类 <svg><use href="#i-plus"/></svg></button></div>
+    </form>
+    <div class="category-list-heading"><h3>已有分类</h3><span id="category-count"></span></div>
+    <div id="category-list" class="category-list"></div>
+    <p class="small-note">已经记过账的分类不能删除，可以改名后继续使用。</p>
+  </dialog>
+
+  <dialog id="cloud-dialog" class="modal cloud-modal">
+    <div class="modal-heading"><div><div class="eyebrow">SYNC & BACKUP</div><h2>同步与备份</h2></div><button class="icon-button" type="button" data-close aria-label="关闭"><svg><use href="#i-close"/></svg></button></div>
+    <div class="privacy-note"><svg><use href="#i-shield"/></svg><p>记账和撸了么共用同一把密钥。同步时会自动派生记账专用凭证，两边的数据表互不影响。</p></div>
+    <form id="cloud-form">
+      <label class="field">云端服务地址<input id="api-url" type="url" placeholder="https://shuangye-api.你的账号.workers.dev" autocomplete="off"><small>填写你为「双页」项目部署的 Cloudflare Worker 地址。</small></label>
+      <label class="field">lulema 同步密钥<div class="input-with-button"><input id="sync-key" type="password" placeholder="生成新密钥，或填入撸了么已有的密钥" autocomplete="off" spellcheck="false"><button type="button" id="toggle-key" class="text-button">显示</button></div><small>与撸了么使用同一把密钥即可；记账不会覆盖撸了么的数据。</small></label>
+      <div class="cloud-actions"><button type="button" class="secondary-button" id="generate-key">生成新密钥</button><button type="button" class="text-button" id="copy-key">复制密钥</button><button type="submit" class="primary-button" id="connect-cloud">连接并同步 <svg><use href="#i-cloud"/></svg></button></div>
+      <div class="cloud-status" id="cloud-detail" role="status">尚未连接云端，账本已保存在当前浏览器。</div>
+      <div class="cloud-connected" id="cloud-connected" hidden><button type="button" class="text-button" id="sync-now">立即同步</button><button type="button" class="text-button" id="disconnect-cloud">断开云端连接</button></div>
+    </form>
+    <div class="settings-divider"></div>
+    <div class="backup-heading"><h3>备份账本</h3><p class="muted">备份只包含记账分类和金额，不包含同步密钥。</p></div>
+    <div class="backup-actions"><button class="secondary-button" type="button" id="export-data"><svg><use href="#i-download"/></svg>导出账本</button><button class="secondary-button" type="button" id="import-data"><svg><use href="#i-upload"/></svg>导入账本</button><input type="file" id="import-file" accept="application/json,.json" hidden></div>
+    <p class="small-note">导入会按记录修改时间合并。断开云端只影响连接，本机和云端数据都会保留。云端不提供端到端加密。</p>
+  </dialog>
+
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+  <noscript><div class="noscript">请启用 JavaScript 后使用记账功能。</div></noscript>
+</body>
+</html>

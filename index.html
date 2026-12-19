@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f5f6f0">
+  <meta name="description" content="双页：在前后环绕的卡片间切换，进入撸了么或记账。">
+  <meta name="referrer" content="no-referrer">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="双页">
+  <title>今天，先照顾哪一面 · 双页</title>
+  <link rel="icon" href="./assets/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="./assets/icon-192.png">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="stylesheet" href="./entry.css">
+  <script src="./src/entry.js" type="module"></script>
+</head>
+<body class="entry-page">
+  <svg class="svg-library" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <symbol id="i-leaf" viewBox="0 0 24 24"><path d="M20 4c0 10-4 15-10 15a6 6 0 0 1-6-6C4 7 10 4 20 4Z"/><path d="m4 21 11-11M9 16v-5m0 5h5"/></symbol>
+    <symbol id="i-arrow" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
+    <symbol id="i-ledger" viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="3"/><path d="M8 8h8M8 12h3m4 0h1M8 16h3m4 0h1"/></symbol>
+    <symbol id="i-shield" viewBox="0 0 24 24"><path d="m12 3 8 3v6c0 5-8 9-8 9s-8-4-8-9V6l8-3Z"/><path d="m8 12 3 3 5-6"/></symbol>
+  </svg>
+
+  <main class="entry-shell">
+    <header class="entry-top">
+      <a class="entry-brand" href="./" aria-label="当前正在功能入口">
+        <span class="entry-brand-mark"><svg><use href="#i-leaf"/></svg></span>
+        <span>双页<small>LIFE, IN BALANCE</small></span>
+      </a>
+      <span class="privacy-chip"><svg><use href="#i-shield"/></svg>私密记录 · 本机保存</span>
+    </header>
+
+    <section class="entry-hero" aria-labelledby="entry-title">
+      <div class="entry-copy">
+        <span class="entry-eyebrow">CHOOSE YOUR FOCUS</span>
+        <h1 id="entry-title">今天，先照顾哪一面<span>？</span></h1>
+        <p>一面记录真实，一面看清来往。慢慢选，不必着急。</p>
+      </div>
+
+      <div class="orbit-shell" id="orbit-shell" tabindex="0" role="group" aria-roledescription="10 张卡片的 3D 横向堆叠轮播" aria-label="共 10 张卡片，选择要进入的功能">
+        <div class="orbit-glow" aria-hidden="true"></div>
+        <div class="orbit-track" id="orbit-track"></div>
+        <div class="orbit-center" aria-live="polite" aria-atomic="true">
+          <strong id="orbit-number">01</strong>
+          <small id="orbit-caption">撸了么</small>
+        </div>
+      </div>
+
+      <div class="orbit-dots" id="orbit-dots" role="tablist" aria-label="10 张卡片选择"></div>
+      <p class="entry-hint"><span>10 张卡片首尾相连 · 左右拖动卡片或上下滚动滚轮切换</span><span>点击最前面的卡片打开</span></p>
+      <noscript><p class="entry-noscript"><a href="./lulema.html">进入撸了么</a><a href="./ledger.html">进入记账</a></p></noscript>
+    </section>
+
+    <footer class="entry-footer">
+      <span>同一把密钥，分别保存两份记录。</span>
+      <span>双页 <i>·</i> 让每一天更有数</span>
+    </footer>
+  </main>
+</body>
+</html>

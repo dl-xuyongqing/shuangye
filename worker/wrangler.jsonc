@@ -1,0 +1,20 @@
+{
+  "$schema": "../node_modules/wrangler/config-schema.json",
+  "name": "shuangye-api",
+  "main": "index.js",
+  "compatibility_date": "2026-11-18",
+  "workers_dev": true,
+  "vars": {
+    "ALLOWED_ORIGINS": "https://dl-xuyongqing.github.io,http://localhost:4174,http://127.0.0.1:4174"
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "shuangye",
+      // 这是新项目的独立 D1。请先创建新的数据库，再填入 Cloudflare 返回的 database_id。
+      "database_id": "00000000-0000-0000-0000-000000000000",
+      "migrations_dir": "migrations"
+    }
+  ],
+  "observability": { "enabled": false }
+}

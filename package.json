@@ -1,0 +1,20 @@
+{
+  "name": "shuangye",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "双页：环形入口、节奏记录（含忍住了）与手动记账的私密个人工具，支持 Cloudflare D1 同步",
+  "scripts": {
+    "dev": "node scripts/serve.mjs",
+    "test": "node --test tests/*.test.mjs",
+    "db:migrate": "npx wrangler d1 migrations apply shuangye --remote --config worker/wrangler.jsonc",
+    "worker:dev": "npx wrangler dev --config worker/wrangler.jsonc",
+    "worker:deploy": "npx wrangler deploy --config worker/wrangler.jsonc"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "devDependencies": {
+    "wrangler": "4.136.0"
+  }
+}
