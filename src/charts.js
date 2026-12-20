@@ -27,7 +27,7 @@ function niceCeiling(value) {
 // 原生 SVG 支持离线查看，点击年份、月份和周段可逐层下钻。
 function drawChart(points,{type,label,description,dimension,today}) {
   const svg=document.querySelector("#statistics-chart"),plot=document.querySelector("#chart-plot");
-  const width=Math.max(280,Math.round(plot.getBoundingClientRect().width)||600,points.length>12?points.length*40+54:0);
+  const width=Math.max(240,Math.round(plot.getBoundingClientRect().width)||600,points.length>12?points.length*40+54:0);
   const height=260,left=34,right=20,top=28,bottom=dimension==="weekly"?54:36;
   const plotWidth=width-left-right,plotHeight=height-top-bottom,max=Math.max(1,...points.map(p=>p.count));
   const ceiling=max<=4?max:Math.ceil(max/5)*5,step=plotWidth/points.length,barWidth=Math.min(52,step*.62),color="#b18a6b";
@@ -58,16 +58,17 @@ function drawChart(points,{type,label,description,dimension,today}) {
 
 function drawIntervalChart(points) {
   const svg=document.querySelector("#interval-chart"),plot=document.querySelector("#interval-chart-plot");
-  const containerWidth=Math.max(280,Math.round(plot.getBoundingClientRect().width)||600),height=260,left=34,right=20,top=28,bottom=44;
+  const containerWidth=Math.max(240,Math.round(plot.getBoundingClientRect().width)||320),height=260,left=34,right=20,top=28,bottom=44;
   if(!points.length) {
     svg.setAttribute("viewBox",`0 0 ${containerWidth} ${height}`);svg.style.width="100%";svg.dataset.intervalCount="0";
     svg.innerHTML=`<text x="${containerWidth/2}" y="${height/2-3}" text-anchor="middle" class="chart-axis">近七天至少记录两次“冲动了”后显示间隔</text><text x="${containerWidth/2}" y="${height/2+20}" text-anchor="middle" class="chart-axis">当前近七天还没有可统计的间隔</text>`;
     return;
   }
-  const width=Math.max(containerWidth,points.length===1?360:points.length*128+left+right+112),plotHeight=height-top-bottom;
+  const width=containerWidth,plotHeight=height-top-bottom;
   const maxHours=Math.max(...points.map(point=>point.intervalHours)),ceiling=niceCeiling(maxHours);
-  const innerLeft=left+56,innerRight=width-right-56;
-  const xAt=index=>points.length===1?(innerLeft+innerRight)/2:innerLeft+(innerRight-innerLeft)*index/(points.length-1);
+  const sidePadding=Math.min(52,Math.max(26,width*.14));
+  const innerLeft=left+sidePadding,innerRight=width-right-sidePadding,innerWidth=Math.max(1,innerRight-innerLeft);
+  const xAt=index=>points.length===1?(innerLeft+innerRight)/2:innerLeft+innerWidth*index/(points.length-1);
   const yAt=hours=>top+plotHeight-hours/ceiling*plotHeight;
   const coords=points.map((point,index)=>({x:xAt(index),y:yAt(point.intervalHours)}));
   const ticks=(ceiling<=5?[0,.5,1]:[0,.25,.5,.75,1]).map(ratio=>ratio*ceiling);
@@ -78,12 +79,15 @@ function drawIntervalChart(points) {
     content+=`<path d="M${left} ${y}H${width-right}" class="chart-gridline"/><text x="${left-8}" y="${y+4}" text-anchor="end" class="chart-axis">${tickText(tick)}</text>`;
   }
   content+=`<path d="${coords.map((point,index)=>(index?"L":"M")+point.x+" "+point.y).join(" ")}" fill="none" stroke="#b18a6b" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" class="chart-line"/>`;
+  const labelEvery=Math.max(1,Math.ceil(points.length/Math.max(1,Math.floor(innerWidth/108)))),lastIndex=points.length-1;
+  const showLabel=index=>index===0||index===lastIndex||(index%labelEvery===0&&lastIndex-index>labelEvery/2);
   const bounds=coords.map((coord,index)=>index===0?left:(coords[index-1].x+coord.x)/2);bounds.push(width-right);
+  const radius=points.length>24?2.5:points.length>12?3.5:4.5;
   points.forEach((point,index)=>{
     const {x,y}=coords[index],detail=intervalPointText(point),title=`${dateTimeLabel(point.occurredAt)}，距离上次“冲动了” ${hourText(point.intervalHours)}`;
-    content+=`<circle cx="${x}" cy="${y}" r="4.5" fill="#fff" stroke="#b18a6b" stroke-width="2.2" class="chart-point"><title>${title}</title></circle>`;
-    content+=`<text x="${x}" y="${Math.max(top-6,y-11)}" text-anchor="middle" class="chart-value">${hourValue(point.intervalHours)}</text>`;
-    content+=`<text x="${x}" y="${height-bottom+24}" text-anchor="middle" class="chart-axis">${dateTimeLabel(point.occurredAt)}</text>`;
+    content+=`<circle cx="${x}" cy="${y}" r="${radius}" fill="#fff" stroke="#b18a6b" stroke-width="2.2" class="chart-point"><title>${title}</title></circle>`;
+    if(points.length<=8||showLabel(index))content+=`<text x="${x}" y="${Math.max(top-6,y-11)}" text-anchor="middle" class="chart-value">${hourValue(point.intervalHours)}</text>`;
+    if(showLabel(index))content+=`<text x="${x}" y="${height-bottom+24}" text-anchor="middle" class="chart-axis">${dateTimeLabel(point.occurredAt)}</text>`;
     content+=`<rect x="${bounds[index]}" y="${top-22}" width="${Math.max(1,bounds[index+1]-bounds[index])}" height="${height-top+22}" fill="transparent" data-interval-index="${index}" class="chart-hit" tabindex="0" aria-label="${detail}"><title>${detail}</title></rect>`;
   });
   svg.setAttribute("viewBox",`0 0 ${width} ${height}`);svg.style.width=`${width}px`;svg.dataset.intervalCount=String(points.length);svg.innerHTML=content;
