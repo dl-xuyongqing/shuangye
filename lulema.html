@@ -37,11 +37,11 @@
       <a class="mobile-back" href="./" aria-label="返回双页功能入口"><svg class="reverse"><use href="#i-arrow"/></svg><span>返回功能入口</span></a>
       <div class="sidebar-label">我的空间</div>
       <nav class="side-nav" aria-label="导航">
-        <a class="nav-item active" href="#overview"><svg><use href="#i-spark"/></svg>今日概览<span class="nav-dot"></span></a>
-        <a class="nav-item" href="#statistics-section"><svg><use href="#i-spark"/></svg>统计图表</a>
-        <a class="nav-item" href="#calendar-section"><svg><use href="#i-calendar"/></svg>打卡日历</a>
-        <button class="nav-item" data-action="settings"><svg><use href="#i-cloud"/></svg>同步与备份</button>
-        <a class="nav-item" href="./"><svg><use href="#i-arrow"/></svg>返回功能入口</a>
+        <a class="nav-item active" href="#overview" title="今日概览"><svg><use href="#i-spark"/></svg>今日概览<span class="nav-dot"></span></a>
+        <a class="nav-item" href="#statistics-section" title="统计图表"><svg><use href="#i-spark"/></svg>统计图表</a>
+        <a class="nav-item" href="#calendar-section" title="打卡日历"><svg><use href="#i-calendar"/></svg>打卡日历</a>
+        <button class="nav-item" data-action="settings" title="同步与备份"><svg><use href="#i-cloud"/></svg>同步与备份</button>
+        <a class="nav-item" href="./" title="返回功能入口"><svg><use href="#i-arrow"/></svg>返回功能入口</a>
       </nav>
       <div class="sidebar-note"><div class="note-sprout" aria-hidden="true">✳</div><p>慢慢来，<br>每一天都算数。</p><small>不必完美，只需真实。</small></div>
       <div class="sidebar-bottom"><svg><use href="#i-shield"/></svg><span>属于你的私人记录</span></div>
@@ -68,6 +68,7 @@
           <div class="period-count"><p>今年</p><strong id="count-yearly">0</strong><span> 次</span></div>
           <div class="period-count"><p>累计</p><strong id="count-total">0</strong><span> 次</span></div>
         </div>
+        <div class="chart-duo">
         <figure class="chart-card unified-chart">
           <div class="chart-toolbar">
             <div class="dimension-control" id="chart-dimension" role="group" aria-label="统计层级"><button data-dimension="yearly" aria-pressed="false">按年</button><button data-dimension="monthly" aria-pressed="true">按月</button><button data-dimension="weekly" aria-pressed="false">按周</button><button data-dimension="daily" aria-pressed="false">按天</button></div>
@@ -86,6 +87,7 @@
           <div class="chart-reading"><div class="chart-legend"><span><i class="chart-interval-dot"></i>距上次“冲动了”的间隔（小时）</span></div><p id="interval-point-detail" class="chart-point-detail" aria-live="polite"></p></div>
           <figcaption id="interval-caption"></figcaption>
         </figure>
+        </div>
         <p class="analytics-note">从第一次“冲动了”或“忍住了”记录到现在统计，包含今天。同一天只要有“冲动了”的记录，当天就按“冲动了”计算；没有则按心如止水计算，“忍住了”也计入心如止水。首次记录之前的日期不纳入统计。次数只累计“冲动了”，连续天数和占比按日历日期计算。</p>
       </section>
       <footer class="page-footer"><span>每一天，给自己一点善意。</span><span>严于律己 <i>·</i> 记录自己的节奏</span></footer>

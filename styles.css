@@ -111,3 +111,93 @@ select:focus-visible{outline:3px solid #86a27a;outline-offset:3px}
 /* 近七天冲动间隔趋势沿用原有统计图卡片样式。 */
 .interval-chart-card{margin-top:18px}
 .chart-interval-dot{background:#b18a6b}
+
+/* ---------- 桌面端布局优化 ---------- */
+/* 放宽内容区并统一边距来源，避免宽屏下正文一直卡在 1134px。≤900px 的移动端规则不动。 */
+@media(min-width:901px){
+  .app-shell{max-width:1760px;grid-template-columns:clamp(224px,16.4vw,244px) minmax(0,1fr)}
+  .sidebar{padding:34px clamp(18px,1.8vw,28px) 26px clamp(20px,1.9vw,30px);max-height:none;overflow-x:hidden;overflow-y:auto;scrollbar-width:thin;scrollbar-color:#dbe4d2 transparent}
+  .sidebar-label{margin:38px 0 13px 12px}
+  .sidebar-note{padding:22px 12px 26px}
+  .note-sprout{font-size:42px;margin-bottom:16px}
+  .sidebar-note p{line-height:1.7}
+  .sidebar-bottom{padding-top:16px}
+  main{max-width:1480px;padding:0 clamp(28px,3.2vw,56px);margin-inline:auto}
+
+  /* 顶部压紧 57px 左右，首屏能更早看到摘要和日历。 */
+  .topbar{height:64px}
+  .page-heading{margin:26px 0 22px}
+  h1{line-height:1.25}
+  .page-heading .eyebrow{margin-bottom:8px}
+  .page-heading p{font-size:13px;margin-top:5px}
+  .sync-pill{padding:8px 12px}
+
+  /* 摘要卡统一成「图标+标题 / 数值 / 说明」三层，说明另起一行且占满卡片宽度。 */
+  .stats-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin:18px 0 12px}
+  .stat-card{display:flex;flex-wrap:wrap;align-items:center;align-content:flex-start;column-gap:10px;row-gap:8px;min-height:0;padding:15px 11px 14px;border-radius:16px}
+  .stat-icon{width:32px;height:32px;margin:0;border-radius:9px}
+  .stat-icon svg{width:17px;height:17px}
+  .stat-card>div{flex:1 1 70px;min-width:0}
+  .stat-card p{font-size:11px;line-height:1.5;margin-bottom:1px;white-space:nowrap}
+  .stat-card strong{font-size:28px;line-height:1.15}
+  .stat-card>div>span{font-size:11px}
+  .stats-grid .stat-card .stat-caption{position:static;display:block;flex:1 0 100%;align-self:auto;width:100%;min-height:16.5px;margin:0;padding:0;font-size:11px;line-height:1.5;text-wrap:balance}
+  .tracking-period{margin-top:0;font-size:11px;line-height:1.7}
+
+  .lower-grid{grid-template-columns:minmax(0,1.6fr) minmax(280px,.95fr);gap:clamp(18px,1.5vw,24px)}
+  .card-description,.calendar-card .card-description,.rhythm-card .card-description,.rhythm-card>.card-description{font-size:11.5px;line-height:1.7}
+  .time-ring span{font-size:31px}
+  .rhythm-caption{font-size:11px}
+  .elapsed-time>small,.energy-status span{font-size:10px}
+  .energy-status strong{font-size:12px}
+  .milestone-track{font-size:10px}
+  .legend{font-size:10px}
+  .calendar-footer .text-button,.recovery-edit,.recovery-details{font-size:10px}
+  .calendar-day .day-count{font-size:9px}
+  .page-footer{font-size:11px}
+
+  .analytics-section{margin-top:26px}
+  .chart-legend,.chart-point-detail,.chart-week-dates,.chart-unit{font-size:11px}
+  .chart-card figcaption,.analytics-note{font-size:11px}
+  .chart-data-details{margin-top:14px;font-size:12px}
+  .chart-table-scroll table{font-size:12px}
+}
+
+/* 窄桌面：侧栏收成图标栏，阅读区直接多出约 124px；文字名称仍保留在无障碍树中。 */
+@media(min-width:901px) and (max-width:1179.98px){
+  .app-shell{grid-template-columns:76px minmax(0,1fr)}
+  .sidebar{align-items:center;padding:28px 12px 22px}
+  .brand{justify-content:center;gap:0}
+  .brand>span:last-child{display:none}
+  .brand-mark{width:42px;height:42px;border-radius:13px}
+  .sidebar-label,.sidebar-note,.sidebar-bottom{display:none}
+  .side-nav{width:100%;gap:8px;margin-top:32px}
+  .side-nav .nav-item{position:relative;width:46px;height:46px;margin:0 auto;padding:0;justify-content:center;gap:0;font-size:0;line-height:0}
+  .side-nav .nav-item svg{width:21px;height:21px}
+  .side-nav .nav-dot{position:absolute;top:8px;right:8px;width:5px;height:5px;margin:0}
+}
+
+/* 标准桌面以上：六张摘要卡一行，说明文字不再被挤成多个短行。 */
+@media(min-width:1400px){
+  /* 同比说明文字最长，给它多一点列宽；其余卡片保持接近等宽。 */
+  .stats-grid{grid-template-columns:repeat(3,minmax(0,1fr)) minmax(0,1.1fr) minmax(0,1.05fr) minmax(0,1fr)}
+  .time-ring{width:165px;height:165px}
+}
+@media(min-width:1600px){
+  .stats-grid{grid-template-columns:repeat(6,minmax(0,1fr))}
+}
+
+/* 宽屏：日历限制最大列宽，避免等比放大后过高，多出的宽度给蓄能站。 */
+@media(min-width:1680px){
+  .lower-grid{grid-template-columns:minmax(0,780px) minmax(320px,1fr)}
+  .time-ring{width:185px;height:185px}
+  .time-ring span{font-size:34px}
+}
+
+/* 统计区：两张图在桌面并排，主图明细仍跟在主图下方。 */
+@media(min-width:1280px){
+  .chart-duo{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);column-gap:clamp(16px,1.3vw,22px);align-items:start}
+  .chart-duo>.unified-chart{grid-column:1;grid-row:1}
+  .chart-duo>.chart-data-details{grid-column:1;grid-row:2;margin-top:14px}
+  .chart-duo>.interval-chart-card{grid-column:2;grid-row:1;margin-top:0}
+}
