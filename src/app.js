@@ -1,8 +1,7 @@
 import {dateKey,parseDate,emptyState,setRecord,editRecord,deleteRecord,recordsForDay,dailyRecords,dailyRestraints,setRecovery,statistics,calendarDays,recoveryProgress,currentStreakDays,importBackup,createSyncKey,mergeStates,validateState} from "./model.js";
 import {renderCharts} from "./charts.js";
-import {loadState,saveState,loadCloud,saveCloud,STATE_KEY,SYNC_SNAPSHOT_KEY} from "./storage.js";
-import {validateConnection,fetchCloudState,pushCloudBatch} from "./cloud.js";
-import {createRhythmSyncBatch,rhythmSyncSnapshot,loadSyncSnapshot,saveSyncSnapshot,clearSyncSnapshot} from "./sync-batch.js";
+import {loadState,saveState,loadCloud,saveCloud,STATE_KEY} from "./storage.js";
+import {validateConnection,synchronize} from "./cloud.js";
 
 const $=selector=>document.querySelector(selector);
 let state=emptyState(),connection=null,storageBlocked=false;
@@ -10,9 +9,7 @@ try {state=loadState();} catch {storageBlocked=true;}
 try {const saved=loadCloud();if(saved)connection=validateConnection(saved);} catch {connection=null;}
 let today=dateKey(),viewDate=parseDate(today),editingDate=today,editingId=null,chartType="bar";
 let chartSelection={dimension:"monthly",year:Number(today.slice(0,4)),month:Number(today.slice(5,7)),week:Math.min(4,Math.ceil(Number(today.slice(-2))/7))};
-let syncRunning=false,toastTimer=null,lastSync=null,lastError="";
-const connectionScope=active=>`${active.apiUrl}\n${active.key}`;
-let syncSnapshot=connection?loadSyncSnapshot(localStorage,SYNC_SNAPSHOT_KEY,connectionScope(connection)):null;
+let syncRunning=false,syncAgain=false,syncTimer=null,toastTimer=null,lastSync=null,lastError="";
 const STATUS_LABEL={reset:"冲动了",restrained:"忍住了"};
 const formatMonth=new Intl.DateTimeFormat("zh-CN",{year:"numeric",month:"long"});
 const formatFull=new Intl.DateTimeFormat("zh-CN",{year:"numeric",month:"long",day:"numeric",weekday:"long"});
@@ -21,7 +18,7 @@ function toast(message,error=false) {const el=$("#toast");el.textContent=message
 function commit(next,{quiet=false}={}) {
   if(storageBlocked) {toast("本机记录暂时无法读取。请先保留浏览器中的原始数据并检查存储权限。",true);return false;}
   try {saveState(next);state=next;} catch {toast("浏览器未能保存记录，请检查存储空间或权限；这次修改未保存。",true);return false;}
-  render();return true;
+  render();if(!quiet)scheduleSync();return true;
 }
 function render() {
   const summary=statistics(state,today);
@@ -109,12 +106,11 @@ function renderRecovery() {
 }
 function renderCloud() {
   const badge=$("#sync-status"),label=$("#sync-label"),detail=$("#cloud-detail");
-  const pending=createRhythmSyncBatch(state,syncSnapshot).count;
   badge.classList.toggle("syncing",syncRunning);badge.classList.toggle("error",Boolean(lastError)||storageBlocked);
   detail.classList.toggle("error",Boolean(lastError)||storageBlocked);
-  label.textContent=storageBlocked?"存储异常":syncRunning?"正在批量同步":lastError?"等待同步":connection?(pending&&navigator.onLine?`待同步 · ${pending} 项`:navigator.onLine?"云端已连接":"离线保存"):"本地保存";
-  detail.textContent=storageBlocked?"无法读取本机存储。原始数据未被覆盖，请检查浏览器权限后重新打开。":lastError?`${lastError}。本机记录仍然保留。`:syncRunning?"正在批量上传本机修改并与云端记录合并…":connection&&pending?(navigator.onLine?`已在本机暂存 ${pending} 项修改，点击“批量同步”一次上传。`:`当前离线，${pending} 项修改已保存在本机；联网后点击“批量同步”上传。`):connection?(lastSync?`已同步 · ${new Date(lastSync).toLocaleTimeString("zh-CN",{hour:"2-digit",minute:"2-digit"})}`:"云端已连接，点击“批量同步”与云端合并。"):"尚未连接云端，记录已保存在当前浏览器。";
-  $("#cloud-connected").hidden=!connection;$("#sync-now").textContent=pending?`批量同步（${pending} 项）`:"批量同步";$("#sync-now").disabled=syncRunning;$("#connect-cloud").disabled=syncRunning;
+  label.textContent=storageBlocked?"存储异常":syncRunning?"正在同步":lastError?"等待同步":connection?(navigator.onLine?"云端已连接":"离线保存"):"本地保存";
+  detail.textContent=storageBlocked?"无法读取本机存储。原始数据未被覆盖，请检查浏览器权限后重新打开。":lastError?`${lastError}。本机记录仍然保留。`:syncRunning?"正在合并本机与云端记录…":connection?(lastSync?`已同步 · ${new Date(lastSync).toLocaleTimeString("zh-CN",{hour:"2-digit",minute:"2-digit"})}`:"云端已连接，正在准备同步。"):"尚未连接云端，记录已保存在当前浏览器。";
+  $("#cloud-connected").hidden=!connection;$("#sync-now").disabled=syncRunning;$("#connect-cloud").disabled=syncRunning;
 }
 function showDialog(selector) {const dialog=$(selector);if(!dialog.open)dialog.showModal();}
 function openDay(date,id=null) {
@@ -149,24 +145,24 @@ function updateDayTimeLimit() {const now=new Date();$("#day-time").max=editingDa
 function localDateTime(date) {return `${dateKey(date)}T${String(date.getHours()).padStart(2,"0")}:${String(date.getMinutes()).padStart(2,"0")}`;}
 function openRecovery() {$("#recovery-start").value=localDateTime(new Date(recoveryProgress(state).start||Date.now()));$("#recovery-start").max=localDateTime(new Date());showDialog("#recovery-dialog");}
 function openSettings() {$("#api-url").value=connection?.apiUrl||"";$("#sync-key").value=connection?.key||"";$("#sync-key").type="password";$("#toggle-key").textContent="显示";renderCloud();showDialog("#settings-dialog");}
+function scheduleSync(delay=700) {if(!connection)return;clearTimeout(syncTimer);syncTimer=setTimeout(()=>syncNow(),delay);}
 async function syncNow({feedback=false}={}) {
   if(!connection||storageBlocked)return false;
-  if(syncRunning)return false;
-  if(!navigator.onLine){lastError="当前离线，联网后请点击“批量同步”";renderCloud();if(feedback)toast(lastError,true);return false;}
-  const active=connection,pending=createRhythmSyncBatch(state,syncSnapshot);
+  if(syncRunning){syncAgain=true;return false;}
+  if(!navigator.onLine){lastError="当前离线，联网后会自动同步";renderCloud();if(feedback)toast(lastError,true);return false;}
+  const active=connection,snapshot=state;
   syncRunning=true;lastError="";renderCloud();
   try {
-    const remote=pending.count?await pushCloudBatch(active,pending.state):await fetchCloudState(active);
+    const remote=await synchronize(active,snapshot);
     if(connection!==active)return false;
     const merged=mergeStates(state,remote);
     if(!commit(merged,{quiet:true})) throw new Error("云端已连接，但无法保存本机副本");
-    syncSnapshot=rhythmSyncSnapshot(remote);saveSyncSnapshot(localStorage,SYNC_SNAPSHOT_KEY,connectionScope(active),syncSnapshot);
     lastSync=Date.now();lastError="";
-    renderCloud();
-    if(feedback)toast(pending.count?`已批量同步 ${pending.count} 项修改`:"已与云端记录同步");
+    if(feedback)toast("云端与本机记录已同步");
+    if(Object.keys(merged.records).length!==Object.keys(remote.records).length||Object.entries(merged.records).some(([date,r])=>r.mutationId!==remote.records[date]?.mutationId)||merged.recovery?.mutationId!==remote.recovery?.mutationId)syncAgain=true;
     return true;
   } catch(error) {if(connection===active){lastError=error.message;if(feedback)toast(lastError,true);}return false;}
-  finally {syncRunning=false;renderCloud();}
+  finally {syncRunning=false;renderCloud();if(syncAgain){syncAgain=false;scheduleSync(300);}}
 }
 document.addEventListener("click",event=>{
   const closer=event.target.closest("[data-close]");if(closer){closer.closest("dialog").close();return;}
@@ -223,13 +219,13 @@ $("#cloud-form").addEventListener("submit",async event=>{
   event.preventDefault();let next;
   try{next=validateConnection({apiUrl:$("#api-url").value.trim(),key:$("#sync-key").value.trim()});}catch(error){toast(error.message,true);return;}
   if(connection&&connection.key!==next.key&&!confirm("连接另一串密钥会把当前本机记录合并到对应云端空间。请确认这是你自己的空间。继续连接？"))return;
-  const previous=connection,previousSnapshot=syncSnapshot;
-  try{saveCloud(next);connection=next;syncSnapshot=previous&&connectionScope(previous)===connectionScope(next)?previousSnapshot:null;lastSync=null;}catch{toast("无法保存云端连接，请检查浏览器存储权限。",true);return;}
+  const previous=connection;
+  try{saveCloud(next);connection=next;lastSync=null;}catch{toast("无法保存云端连接，请检查浏览器存储权限。",true);return;}
   const success=await syncNow({feedback:true});
-  if(!success&&connection===next){connection=previous;syncSnapshot=previousSnapshot;try{saveCloud(previous);}catch{}renderCloud();}
+  if(!success&&connection===next){connection=previous;try{saveCloud(previous);}catch{}renderCloud();}
 });
 $("#sync-now").addEventListener("click",()=>syncNow({feedback:true}));
-$("#disconnect-cloud").addEventListener("click",()=>{try{saveCloud(null);}catch{toast("无法保存连接设置。",true);return;}connection=null;syncSnapshot=null;clearSyncSnapshot(localStorage,SYNC_SNAPSHOT_KEY);lastSync=null;lastError="";$("#api-url").value="";$("#sync-key").value="";renderCloud();toast("已断开云端，本机与云端记录均保留。");});
+$("#disconnect-cloud").addEventListener("click",()=>{try{saveCloud(null);}catch{toast("无法保存连接设置。",true);return;}connection=null;lastSync=null;lastError="";clearTimeout(syncTimer);$("#api-url").value="";$("#sync-key").value="";renderCloud();toast("已断开云端，本机与云端记录均保留。");});
 $("#export-data").addEventListener("click",()=>{
   if(storageBlocked){const raw=localStorage.getItem(STATE_KEY);if(raw)download(raw,`shuangye-lulema-original-${today}.json`);else toast("本机原始记录暂时无法读取。",true);return;}
   download(JSON.stringify({...state,exportedAt:new Date().toISOString()},null,2),`shuangye-lulema-backup-${today}.json`);toast("备份已导出，不包含同步密钥。");
@@ -243,14 +239,11 @@ $("#import-file").addEventListener("change",async event=>{
     const next=importBackup(state,backup,today);if(commit(next))toast(`已导入 ${count} 条记录。`);
   }catch(error){toast(`导入失败：${error.message}`,true);}finally{event.target.value="";}
 });
-window.addEventListener("online",()=>{lastError="";renderCloud();});
+window.addEventListener("online",()=>{lastError="";scheduleSync(100);renderCloud();});
 window.addEventListener("offline",()=>renderCloud());
-window.addEventListener("storage",event=>{
-  if(event.key===STATE_KEY&&event.newValue){try{state=mergeStates(state,validateState(JSON.parse(event.newValue)));render();}catch{toast("另一标签页的记录无法读取，请检查数据。",true);}}
-  else if(event.key===SYNC_SNAPSHOT_KEY){syncSnapshot=connection?loadSyncSnapshot(localStorage,SYNC_SNAPSHOT_KEY,connectionScope(connection)):null;renderCloud();}
-});
+window.addEventListener("storage",event=>{if(event.key===STATE_KEY&&event.newValue){try{state=mergeStates(state,validateState(JSON.parse(event.newValue)));render();scheduleSync();}catch{toast("另一标签页的记录无法读取，请检查数据。",true);}}});
 function tick(){const next=dateKey();if(next!==today){const wasCurrent=viewDate.getFullYear()===parseDate(today).getFullYear()&&viewDate.getMonth()===parseDate(today).getMonth();today=next;if(wasCurrent)viewDate=parseDate(today);render();}else{renderRecovery();refreshCurrentStreak();}if($("#day-dialog").open)updateDayTimeLimit();}
-document.addEventListener("visibilitychange",()=>{if(!document.hidden)tick();});
-setInterval(tick,30000);
-render();if(storageBlocked)toast("无法读取本机记录，原始数据已保留。请检查浏览器存储权限。",true);
+document.addEventListener("visibilitychange",()=>{if(!document.hidden){tick();scheduleSync(100);}});
+setInterval(tick,30000);setInterval(()=>{if(connection&&navigator.onLine)scheduleSync(100);},60000);
+render();if(storageBlocked)toast("无法读取本机记录，原始数据已保留。请检查浏览器存储权限。",true);else scheduleSync(100);
 if("serviceWorker" in navigator)navigator.serviceWorker.register(new URL("../sw.js",import.meta.url),{scope:new URL("../",import.meta.url).pathname}).catch(()=>{});

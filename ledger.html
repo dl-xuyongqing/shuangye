@@ -151,7 +151,7 @@
       <label class="field">严于律己同步密钥<div class="input-with-button"><input id="sync-key" type="password" placeholder="生成新密钥，或填入严于律己已有的密钥" autocomplete="off" spellcheck="false"><button type="button" id="toggle-key" class="text-button">显示</button></div><small>与严于律己使用同一把密钥即可；记账不会覆盖严于律己的数据。</small></label>
       <div class="cloud-actions"><button type="button" class="secondary-button" id="generate-key">生成新密钥</button><button type="button" class="text-button" id="copy-key">复制密钥</button><button type="submit" class="primary-button" id="connect-cloud">连接并同步 <svg><use href="#i-cloud"/></svg></button></div>
       <div class="cloud-status" id="cloud-detail" role="status">尚未连接云端，账本已保存在当前浏览器。</div>
-      <div class="cloud-connected" id="cloud-connected" hidden><button type="button" class="text-button" id="sync-now">批量同步</button><button type="button" class="text-button" id="disconnect-cloud">断开云端连接</button></div>
+      <div class="cloud-connected" id="cloud-connected" hidden><button type="button" class="text-button" id="sync-now">立即同步</button><button type="button" class="text-button" id="disconnect-cloud">断开云端连接</button></div>
     </form>
     <div class="settings-divider"></div>
     <div class="backup-heading"><h3>备份账本</h3><p class="muted">备份只包含记账分类和金额，不包含同步密钥。</p></div>

@@ -1,7 +1,6 @@
 import {emptyLedgerState,validateLedgerState} from "./ledger-model.js";
 export const LEDGER_STATE_KEY="shuangye:ledger:state:v1";
 export const LEDGER_CLOUD_KEY="shuangye:ledger:cloud:v1";
-export const LEDGER_SYNC_SNAPSHOT_KEY="shuangye:ledger:sync-snapshot:v1";
 export const LEGACY_LEDGER_STATE_KEY="lulema-v2:ledger:state:v1";
 export const LEGACY_LEDGER_CLOUD_KEY="lulema-v2:ledger:cloud:v1";
 function readWithMigration(storage,key,legacyKey){

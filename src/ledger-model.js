@@ -99,20 +99,17 @@ export function saveLedgerEntryBatch(state,{month,kind,rows},now=Date.now()){
   if(!isLedgerMonth(month))throw new Error("月份格式不正确");
   if(!LEDGER_CATEGORY_KINDS.includes(kind))throw new Error("请选择记录类型");
   if(!Array.isArray(rows)||!rows.length)throw new Error("请至少填写一笔记录");
-  const existingByName=new Map(sortedCategories(state,kind).map(category=>[category.name,category]));
-  const seen=new Set(),plans=[];
+  const plans=[];
   rows.forEach((row,index)=>{
     const rowNumber=index+1,name=String(row?.name??"").trim(),amountCents=row?.amountCents;
     if(!name)throw new Error(`第 ${rowNumber} 行请选择或输入分类`);
     if(name.length>24)throw new Error(`第 ${rowNumber} 行分类名称应为 1–24 个字符`);
-    if(seen.has(name))throw new Error(`第 ${rowNumber} 行分类“${name}”与前面重复，请合并金额或删除一行`);
-    seen.add(name);
     if(!Number.isSafeInteger(amountCents)||amountCents<0||amountCents>MAX_LEDGER_AMOUNT_CENTS)throw new Error(`第 ${rowNumber} 行金额不正确`);
-    plans.push({name,categoryId:existingByName.get(name)?.id||null,amountCents});
+    plans.push({name,amountCents});
   });
   let next=state;
   for(const plan of plans){
-    let categoryId=plan.categoryId;
+    let categoryId=sortedCategories(next,kind).find(category=>category.name===plan.name)?.id||null;
     if(!categoryId){
       const before=new Set(Object.keys(next.categories));
       next=addLedgerCategory(next,{name:plan.name,kind},now);

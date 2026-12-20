@@ -62,11 +62,33 @@ test("记一笔批量录入可同时更新已有分类并新增、去空格分�
   assert.equal(entryFor(next,"2026-11",salaryId).amountCents,500000,"批量录入只写入所选月份");
   assert.equal(validateLedgerState(next).version,LEDGER_FORMAT_VERSION);
 });
-test("记一笔批量录入先校验整批，出现重复、缺失或超限金额时不写入任何记录",()=>{
+test("批量录入重复分类不新增重复分类，按最后一次金额更新本月记录",()=>{
   let state=emptyLedgerState();
   state=addLedgerCategory(state,{name:"工资",kind:"income"},1000);
   const original=structuredClone(state);
-  assert.throws(()=>saveLedgerEntryBatch(state,{month:"2026-12",kind:"income",rows:[{name:"工资",amountCents:100},{name:"奖金",amountCents:200},{name:"工资",amountCents:300}]},2000),/重复/);
+  const next=saveLedgerEntryBatch(state,{month:"2026-12",kind:"income",rows:[
+    {name:"工资",amountCents:100000},
+    {name:"奖金",amountCents:200000},
+    {name:"工资",amountCents:300000},
+    {name:"稿费",amountCents:50000},
+    {name:"稿费",amountCents:70000},
+  ]},2000);
+  assert.deepEqual(state,original);
+  const income=Object.values(next.categories).filter(category=>category.kind==="income");
+  assert.deepEqual(income.map(category=>category.name).sort(),["工资","奖金","稿费"].sort());
+  assert.equal(income.filter(category=>category.name==="稿费").length,1);
+  const summary=ledgerSummary(next,"2026-12");
+  assert.equal(summary.incomeRecorded,3);assert.equal(summary.incomeTotal,570000);
+  assert.equal(summary.income.find(item=>item.category.name==="工资").amountCents,300000);
+  assert.equal(summary.income.find(item=>item.category.name==="奖金").amountCents,200000);
+  assert.equal(summary.income.find(item=>item.category.name==="稿费").amountCents,70000);
+  assert.equal(Object.values(next.entries).filter(entry=>!entry.deleted).length,3);
+  assert.equal(validateLedgerState(next).version,LEDGER_FORMAT_VERSION);
+});
+test("记一笔批量录入先校验整批，缺失或超限金额时不写入任何记录",()=>{
+  let state=emptyLedgerState();
+  state=addLedgerCategory(state,{name:"工资",kind:"income"},1000);
+  const original=structuredClone(state);
   assert.throws(()=>saveLedgerEntryBatch(state,{month:"2026-12",kind:"income",rows:[{name:"",amountCents:100}]},2000),/选择或输入分类/);
   assert.throws(()=>saveLedgerEntryBatch(state,{month:"2026-12",kind:"income",rows:[{name:"奖金",amountCents:-1}]},2000),/金额不正确/);
   assert.throws(()=>saveLedgerEntryBatch(state,{month:"2026-12",kind:"income",rows:[]},2000),/至少填写一笔/);
