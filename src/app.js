@@ -200,7 +200,7 @@ $("#chart-breadcrumbs").addEventListener("click",event=>{const button=event.targ
 $("#chart-back").addEventListener("click",()=>navigateChart({dimension:{monthly:"yearly",weekly:"monthly",daily:"weekly"}[chartSelection.dimension]}));
 $("#statistics-section").addEventListener("chart-drilldown",event=>navigateChart(event.detail));
 $("#chart-type").addEventListener("click",event=>{const button=event.target.closest("[data-chart-type]");if(!button)return;chartType=button.dataset.chartType;renderStatistics();});
-if("ResizeObserver" in window){let chartWidth=0;new ResizeObserver(entries=>{const width=Math.round(entries[0].contentRect.width);if(width!==chartWidth){chartWidth=width;renderStatistics();}}).observe($("#chart-plot"));}
+if("ResizeObserver" in window){let chartWidth=0,intervalWidth=0,observer=new ResizeObserver(entries=>{let changed=false;for(const entry of entries){const width=Math.round(entry.contentRect.width);if(entry.target.id==="chart-plot"&&width!==chartWidth){chartWidth=width;changed=true;}if(entry.target.id==="interval-chart-plot"&&width!==intervalWidth){intervalWidth=width;changed=true;}}if(changed)renderStatistics();});observer.observe($("#chart-plot"));observer.observe($("#interval-chart-plot"));}
 $("#day-form").addEventListener("submit",event=>{
   event.preventDefault();
   const status=$("#day-status").value;

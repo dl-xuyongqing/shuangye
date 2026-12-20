@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {FORMAT_VERSION,dateKey,parseDate,shiftDate,emptyState,setRecord,editRecord,deleteRecord,recordsForDay,chartStatistics,setRecovery,statistics,calendarDays,recoveryProgress,mergeStates,validateState,importBackup,createSyncKey,SYNC_KEY_PATTERN,normalizeApiUrl} from "../src/model.js";
+import {FORMAT_VERSION,dateKey,parseDate,shiftDate,emptyState,setRecord,editRecord,deleteRecord,recordsForDay,chartStatistics,resetIntervals,setRecovery,statistics,calendarDays,recoveryProgress,mergeStates,validateState,importBackup,createSyncKey,SYNC_KEY_PATTERN,normalizeApiUrl} from "../src/model.js";
 const reset=(s,date)=>setRecord(s,date,"reset",`${date}T08:00:00Z`);
 test("日期跨年、闰年和无效日期",()=>{
   assert.equal(shiftDate("2024-02-28",1),"2024-02-29");assert.equal(shiftDate("2024-12-31",1),"2025-01-01");
@@ -67,6 +67,21 @@ test("同一天可反复添加，按天计算状态、按条计算次数，单�
   const id=recordsForDay(s,"2026-11-01").find(r=>r.status==="reset").id;
   s=editRecord(s,id,"2026-11-01","reset","2026-11-01T13:00:00Z");assert.equal(statistics(s,"2026-11-01").resetCount,12);assert.equal(s.records[id].occurredAt,"2026-11-01T13:00:00Z");
   s=deleteRecord(s,id);assert.equal(statistics(s,"2026-11-01").total,11);assert.equal(recordsForDay(s,"2026-11-01").length,11);
+});
+test("间隔统计按冲动了记录计算距上次时长，忽略忍住了和未来记录",()=>{
+  let s=setRecord(emptyState(),"2026-11-01","reset","2026-11-01T08:00:00Z",1);
+  s=setRecord(s,"2026-11-01","restrained","2026-11-01T12:00:00Z",2);
+  s=setRecord(s,"2026-11-02","reset","2026-11-02T08:00:00Z",3);
+  s=setRecord(s,"2026-11-03","reset","2026-11-03T11:30:00Z",4);
+  const now=Date.parse("2026-11-03T12:00:00Z"),info=resetIntervals(s,"2026-11-03",now);
+  assert.equal(info.events.length,3);assert.equal(info.count,2);
+  assert.equal(info.events[0].intervalHours,null);assert.equal(info.intervals[0].intervalHours,24);assert.equal(info.intervals[1].intervalHours,27.5);
+  assert.equal(info.averageHours,25.75);assert.equal(info.latestHours,27.5);assert.equal(info.longestHours,27.5);
+  const previous=info.events[1].id,removed=deleteRecord(s,previous,5),recomputed=resetIntervals(removed,"2026-11-03",now);
+  assert.equal(recomputed.count,1);assert.equal(recomputed.intervals[0].intervalHours,51.5);
+  const futureId="future_interval_1";s.records[futureId]={id:futureId,date:"2026-11-03",status:"reset",occurredAt:"2026-11-03T13:00:00Z",updatedAt:1,mutationId:"future_mutation"};
+  assert.equal(resetIntervals(s,"2026-11-03",now).events.length,3);
+  assert.equal(resetIntervals(emptyState(),"2026-11-03",now).averageHours,null);
 });
 test("同一天不同设备的新增不会相互覆盖",()=>{
   const a=setRecord(emptyState(),"2026-11-01","reset","2026-11-01T10:00:00Z",1),b=setRecord(emptyState(),"2026-11-01","reset","2026-11-01T11:00:00Z",1);

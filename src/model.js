@@ -100,6 +100,21 @@ export function dailyRestraints(state,today=dateKey(),now=Date.now()) {
   }
   return days;
 }
+export function resetIntervals(state,today=dateKey(),now=Date.now()) {
+  let previous=null;
+  const events=Object.values(state.records)
+    .filter(r=>r.status==="reset"&&r.date<=today&&Number.isFinite(Date.parse(r.occurredAt))&&Date.parse(r.occurredAt)<=now)
+    .sort((a,b)=>Date.parse(a.occurredAt)-Date.parse(b.occurredAt)||a.id.localeCompare(b.id))
+    .map(record=>{
+      const occurredAtMs=Date.parse(record.occurredAt),intervalMs=previous===null?null:Math.max(0,occurredAtMs-previous.ms);
+      const event={id:record.id,date:record.date,occurredAt:record.occurredAt,previousOccurredAt:previous?.occurredAt||null,intervalMs,intervalHours:intervalMs===null?null:intervalMs/3600000};
+      previous={ms:occurredAtMs,occurredAt:record.occurredAt};
+      return event;
+    });
+  const intervals=events.filter(event=>event.intervalMs!==null);
+  const totalHours=intervals.reduce((sum,event)=>sum+event.intervalHours,0);
+  return {events,intervals,count:intervals.length,totalHours,averageHours:intervals.length?totalHours/intervals.length:null,latestHours:intervals.length?intervals.at(-1).intervalHours:null,longestHours:intervals.length?intervals.reduce((max,event)=>Math.max(max,event.intervalHours),0):null};
+}
 export function setRecovery(state,start,now=Date.now()) {
   return {...state,recovery:validateRecovery({start,...nextMutation(state,now)})};
 }
