@@ -13,17 +13,23 @@ async function requestLedgerCloud(connection,path,options={}){
   if(options.body)headers["Content-Type"]="application/json";
   let response;
   try{response=await fetch(`${connection.apiUrl}${path}`,{...options,headers,cache:"no-store",credentials:"omit",redirect:"error",signal:AbortSignal.timeout(20000)});}
-  catch{throw new Error(navigator.onLine===false?"当前离线，恢复网络后会自动同步":"无法连接云端，请检查服务地址、网络和允许访问的网站配置");}
+  catch{throw new Error(navigator.onLine===false?"当前离线，恢复网络后请点击“批量同步”":"无法连接云端，请检查服务地址、网络和允许访问的网站配置");}
   const data=await response.json().catch(()=>null);
   if(response.status===404)throw new Error("云端需要升级：请执行数据库迁移并重新部署 Worker");
   if(!response.ok)throw new Error(data?.error||`云端返回错误（${response.status}）`);
   return data;
 }
+export async function fetchLedgerState(connection){
+  return validateLedgerState(await requestLedgerCloud(connection,"/api/ledger/state"));
+}
+export async function pushLedgerBatch(connection,changed){
+  return validateLedgerState(await requestLedgerCloud(connection,"/api/ledger/sync",{method:"POST",body:JSON.stringify(changed)}));
+}
 export async function synchronizeLedger(connection,local){
-  const remote=validateLedgerState(await requestLedgerCloud(connection,"/api/ledger/state"));
+  const remote=await fetchLedgerState(connection);
   const merged=mergeLedgerStates(local,remote),changed={version:LEDGER_FORMAT_VERSION,categories:{},entries:{}};
   for(const [id,category] of Object.entries(merged.categories))if(category.mutationId!==remote.categories[id]?.mutationId)changed.categories[id]=category;
   for(const [id,entry] of Object.entries(merged.entries))if(entry.mutationId!==remote.entries[id]?.mutationId)changed.entries[id]=entry;
   if(!Object.keys(changed.categories).length&&!Object.keys(changed.entries).length)return remote;
-  return validateLedgerState(await requestLedgerCloud(connection,"/api/ledger/sync",{method:"POST",body:JSON.stringify(changed)}));
+  return pushLedgerBatch(connection,changed);
 }

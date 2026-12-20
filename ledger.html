@@ -114,16 +114,18 @@
     </main>
   </div>
 
-  <dialog id="entry-dialog" class="modal">
-    <form id="entry-form">
+  <dialog id="entry-dialog" class="modal entry-modal">
+    <form id="entry-form" novalidate>
       <div class="modal-heading"><div><div class="eyebrow">RECORD A NUMBER</div><h2 id="entry-dialog-title">记一笔</h2></div><button class="icon-button" type="button" data-close aria-label="关闭"><svg><use href="#i-close"/></svg></button></div>
       <p class="muted" id="entry-month-label"></p>
-      <input id="entry-id" type="hidden">
       <div class="kind-tabs" id="entry-kind-tabs" role="group" aria-label="记录类型"><button type="button" data-kind="income" aria-pressed="true">收入</button><button type="button" data-kind="repayment" aria-pressed="false">到期应还</button></div>
-      <label class="field">分类<select id="entry-category" required></select></label>
-      <div class="field-link"><button type="button" id="entry-new-category">+ 新增分类</button></div>
-      <label class="field">金额（元）<input id="entry-amount" inputmode="decimal" autocomplete="off" placeholder="0.00" required><small>支持两位小数；填 0 表示这个月已核实、金额为零。</small></label>
-      <div class="modal-actions"><button type="button" id="entry-delete" class="text-button danger" hidden>删除这笔记录</button><button class="primary-button" type="submit">保存记录 <svg><use href="#i-check"/></svg></button></div>
+      <div class="entry-batch">
+        <div class="entry-column-head" aria-hidden="true"><span>分类</span><span>金额（元）</span><span></span></div>
+        <div id="entry-rows" class="entry-rows"></div>
+        <datalist id="entry-category-options"></datalist>
+      </div>
+      <p class="entry-help">每行填写一个分类，支持两位小数；填 0 表示这个月已核实、金额为零。直接输入新名称，保存时会新增为该类型的分类。</p>
+      <div class="modal-actions"><button type="button" id="entry-delete" class="text-button danger" hidden>删除这笔记录</button><button class="primary-button" type="submit" id="entry-submit"><span id="entry-submit-label">保存记录</span> <svg><use href="#i-check"/></svg></button></div>
     </form>
   </dialog>
 
@@ -149,7 +151,7 @@
       <label class="field">严于律己同步密钥<div class="input-with-button"><input id="sync-key" type="password" placeholder="生成新密钥，或填入严于律己已有的密钥" autocomplete="off" spellcheck="false"><button type="button" id="toggle-key" class="text-button">显示</button></div><small>与严于律己使用同一把密钥即可；记账不会覆盖严于律己的数据。</small></label>
       <div class="cloud-actions"><button type="button" class="secondary-button" id="generate-key">生成新密钥</button><button type="button" class="text-button" id="copy-key">复制密钥</button><button type="submit" class="primary-button" id="connect-cloud">连接并同步 <svg><use href="#i-cloud"/></svg></button></div>
       <div class="cloud-status" id="cloud-detail" role="status">尚未连接云端，账本已保存在当前浏览器。</div>
-      <div class="cloud-connected" id="cloud-connected" hidden><button type="button" class="text-button" id="sync-now">立即同步</button><button type="button" class="text-button" id="disconnect-cloud">断开云端连接</button></div>
+      <div class="cloud-connected" id="cloud-connected" hidden><button type="button" class="text-button" id="sync-now">批量同步</button><button type="button" class="text-button" id="disconnect-cloud">断开云端连接</button></div>
     </form>
     <div class="settings-divider"></div>
     <div class="backup-heading"><h3>备份账本</h3><p class="muted">备份只包含记账分类和金额，不包含同步密钥。</p></div>

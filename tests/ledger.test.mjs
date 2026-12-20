@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {emptyLedgerState,addLedgerCategory,renameLedgerCategory,deleteLedgerCategory,sortedCategories,setLedgerEntry,deleteLedgerEntry,entryFor,ledgerSummary,compareLedgerAmounts,categoryComparison,categoryHistory,ledgerHistory,mergeLedgerStates,validateLedgerState,parseLedgerAmount,formatLedgerCents,shiftLedgerMonth,LEDGER_KEY_PATTERN,LEDGER_FORMAT_VERSION} from "../src/ledger-model.js";
+import {emptyLedgerState,addLedgerCategory,renameLedgerCategory,deleteLedgerCategory,sortedCategories,setLedgerEntry,saveLedgerEntryBatch,deleteLedgerEntry,entryFor,ledgerSummary,compareLedgerAmounts,categoryComparison,categoryHistory,ledgerHistory,mergeLedgerStates,validateLedgerState,parseLedgerAmount,formatLedgerCents,shiftLedgerMonth,LEDGER_KEY_PATTERN,LEDGER_FORMAT_VERSION} from "../src/ledger-model.js";
 import {createTrendScale} from "../src/ledger-trends.js";
 import {deriveLedgerKey,synchronizeLedger} from "../src/ledger-cloud.js";
 import {createSyncKey} from "../src/model.js";
@@ -38,6 +38,41 @@ test("按月份汇总收入与应还，未录入和显式零元分开",()=>{
   assert.equal(entryFor(s,"2026-11",byName["工资"]),null);
   s=deleteLedgerEntry(s,entryFor(s,"2026-12",byName["花呗"]).id,3000);
   summary=ledgerSummary(s,"2026-12");assert.equal(summary.repaymentTotal,0);assert.equal(summary.repaymentRecorded,1);assert.equal(summary.balanceCents,1000000);
+});
+test("记一笔批量录入可同时更新已有分类并新增、去空格分类",()=>{
+  let state=emptyLedgerState();
+  state=addLedgerCategory(state,{name:"工资",kind:"income"},1000);
+  const salaryId=Object.keys(state.categories)[0];
+  state=addLedgerCategory(state,{name:"工资",kind:"repayment"},1001);
+  state=setLedgerEntry(state,{month:"2026-11",categoryId:salaryId,amountCents:500000},2000);
+  const original=structuredClone(state);
+  const next=saveLedgerEntryBatch(state,{month:"2026-12",kind:"income",rows:[
+    {name:" 工资 ",amountCents:600000},
+    {name:"奖金",amountCents:200000},
+    {name:"兼职",amountCents:0},
+  ]},3000);
+  assert.deepEqual(state,original,"批量保存失败前或成功后都不能改写传入的旧状态");
+  const summary=ledgerSummary(next,"2026-12");
+  assert.equal(summary.incomeTotal,800000);assert.equal(summary.incomeRecorded,3);
+  assert.equal(summary.income.find(item=>item.category.name==="工资").category.id,salaryId);
+  assert.equal(summary.income.find(item=>item.category.name==="工资").amountCents,600000);
+  assert.equal(summary.income.find(item=>item.category.name==="奖金").amountCents,200000);
+  assert.equal(summary.income.find(item=>item.category.name==="兼职").amountCents,0);
+  assert.equal(Object.values(next.categories).filter(category=>category.name==="奖金").length,1);
+  assert.equal(entryFor(next,"2026-11",salaryId).amountCents,500000,"批量录入只写入所选月份");
+  assert.equal(validateLedgerState(next).version,LEDGER_FORMAT_VERSION);
+});
+test("记一笔批量录入先校验整批，出现重复、缺失或超限金额时不写入任何记录",()=>{
+  let state=emptyLedgerState();
+  state=addLedgerCategory(state,{name:"工资",kind:"income"},1000);
+  const original=structuredClone(state);
+  assert.throws(()=>saveLedgerEntryBatch(state,{month:"2026-12",kind:"income",rows:[{name:"工资",amountCents:100},{name:"奖金",amountCents:200},{name:"工资",amountCents:300}]},2000),/重复/);
+  assert.throws(()=>saveLedgerEntryBatch(state,{month:"2026-12",kind:"income",rows:[{name:"",amountCents:100}]},2000),/选择或输入分类/);
+  assert.throws(()=>saveLedgerEntryBatch(state,{month:"2026-12",kind:"income",rows:[{name:"奖金",amountCents:-1}]},2000),/金额不正确/);
+  assert.throws(()=>saveLedgerEntryBatch(state,{month:"2026-12",kind:"income",rows:[]},2000),/至少填写一笔/);
+  assert.throws(()=>saveLedgerEntryBatch(state,{month:"2026-12",kind:"income",rows:[{name:"一".repeat(25),amountCents:100}]},2000),/1–24/);
+  assert.deepEqual(state,original);
+  assert.equal(Object.keys(state.entries).length,0);
 });
 test("分类同比和环比区分无数据、新增、持平、上涨、下降和本期缺失",()=>{
   let s=emptyLedgerState();s=addLedgerCategory(s,{name:"工资",kind:"income"},1000);s=addLedgerCategory(s,{name:"花呗",kind:"repayment"},1001);
