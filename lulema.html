@@ -59,7 +59,7 @@
       <section class="rhythm-card" aria-labelledby="rhythm-title"><div class="section-top"><h2 id="rhythm-title">节奏蓄能站</h2><span class="tiny-icon"><svg><use href="#i-leaf"/></svg></span></div><p class="card-description">让走过的时间，慢慢盛满这一片绿意。</p><div class="time-ring" id="time-ring"><div class="energy-vessel"><div class="energy-fill" id="energy-fill"></div><svg class="energy-leaf" aria-hidden="true"><use href="#i-leaf"/></svg><span id="energy-percent">—</span><small>时间进度</small></div></div><div class="elapsed-time"><span id="elapsed-value">—</span><small id="elapsed-unit">等待一条记录</small></div><p class="rhythm-caption" id="recovery-caption">记录一次“冲动了”后，这里会开始计时。“忍住了”不会重置计时。</p><div class="energy-status"><strong id="energy-stage">等待启程</strong><span id="energy-next">记录后自动开始</span></div><div class="milestone-track" aria-label="时间节点"><span data-milestone="0">0h</span><span data-milestone="24">24h</span><span data-milestone="48">48h</span><span data-milestone="72">72h</span><span data-milestone="120">120h</span></div><button class="text-button recovery-edit" data-action="recovery">调整起始时间 <svg><use href="#i-arrow"/></svg></button><details class="recovery-details"><summary>展开时间趋势</summary><svg id="recovery-chart" viewBox="0 0 280 80" role="img" aria-label="0 至 120 小时的计时进度"></svg><div class="energy-chart-labels"><span>0 小时</span><span>120 小时</span></div><p>绿意和百分比仅表示 120 小时内的时间进度。新的“冲动了”记录会重新开始计时，“忍住了”不会重置计时；蓄能是视觉表达，不代表身体恢复或健康评估。</p></details></section></div>
       <section class="analytics-section" id="statistics-section" aria-labelledby="statistics-title">
         <div class="analytics-heading">
-          <div><div class="eyebrow">YOUR RHYTHM, IN NUMBERS</div><h2 id="statistics-title">次数与间隔统计</h2><p id="chart-summary" class="card-description" aria-live="polite"></p></div>
+          <div><div class="eyebrow">YOUR RHYTHM, IN NUMBERS</div><h2 id="statistics-title">次数统计</h2><p id="chart-summary" class="card-description" aria-live="polite"></p></div>
           <div class="chart-selectors"><label>年份<select id="chart-year" aria-label="选择统计年份"></select></label><label id="chart-month-field">月份<select id="chart-month" aria-label="选择统计月份"></select></label></div>
         </div>
         <div class="period-counts" aria-label="当前周期次数">
@@ -81,22 +81,11 @@
         </figure>
         <details class="chart-data-details"><summary id="chart-data-label">查看每月次数明细</summary><div class="chart-table-scroll"><table><thead><tr><th scope="col" id="chart-data-dimension">月份</th><th scope="col">冲动次数</th><th scope="col">统计状态</th></tr></thead><tbody id="chart-data"></tbody></table></div></details>
         <figure class="chart-card unified-chart interval-chart-card" aria-labelledby="interval-title">
-          <div class="chart-toolbar interval-chart-toolbar">
-            <div><div class="eyebrow">INTERVAL TREND</div><h3 id="interval-title">距上次“冲动了”的间隔趋势</h3></div>
-            <span class="chart-unit" id="interval-unit">单位：小时</span>
-          </div>
-          <p id="interval-summary" class="card-description" aria-live="polite"></p>
-          <div class="interval-metrics" aria-label="当前范围间隔摘要">
-            <span>最近间隔<strong id="interval-latest">—</strong></span>
-            <span>平均间隔<strong id="interval-average">—</strong></span>
-            <span>最长间隔<strong id="interval-longest">—</strong></span>
-            <span>间隔次数<strong id="interval-count">0</strong></span>
-          </div>
-          <div class="chart-plot" id="interval-chart-plot"><svg id="interval-chart" class="statistics-chart interval-chart" role="group" aria-label="距上次“冲动了”的间隔趋势折线图"></svg></div>
-          <div class="chart-reading"><div class="chart-legend" id="interval-legend"><span><i class="chart-interval-dot"></i>每次“冲动了”距上次间隔</span></div><p id="interval-point-detail" class="chart-point-detail" aria-live="polite"></p></div>
+          <div class="section-top chart-heading"><h3 id="interval-title">近七天冲动间隔趋势</h3><span class="chart-unit" id="interval-unit">单位：小时</span></div>
+          <div class="chart-plot" id="interval-chart-plot"><svg id="interval-chart" class="statistics-chart" role="group" aria-label="近七天冲动间隔趋势折线图"></svg></div>
+          <div class="chart-reading"><div class="chart-legend"><span><i class="chart-interval-dot"></i>距上次“冲动了”的间隔（小时）</span></div><p id="interval-point-detail" class="chart-point-detail" aria-live="polite"></p></div>
           <figcaption id="interval-caption"></figcaption>
         </figure>
-        <details class="chart-data-details"><summary>查看间隔明细</summary><div class="chart-table-scroll"><table><thead><tr><th scope="col">发生时间</th><th scope="col">距离上次</th><th scope="col">上次时间</th></tr></thead><tbody id="interval-data"></tbody></table></div></details>
         <p class="analytics-note">从第一次“冲动了”或“忍住了”记录到现在统计，包含今天。同一天只要有“冲动了”的记录，当天就按“冲动了”计算；没有则按心如止水计算，“忍住了”也计入心如止水。首次记录之前的日期不纳入统计。次数只累计“冲动了”，连续天数和占比按日历日期计算。</p>
       </section>
       <footer class="page-footer"><span>每一天，给自己一点善意。</span><span>严于律己 <i>·</i> 记录自己的节奏</span></footer>

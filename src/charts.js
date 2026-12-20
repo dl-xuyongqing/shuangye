@@ -10,43 +10,18 @@ const pointStatus=(point,today)=>point.future?"未到日期":!point.tracked?"未
 const pointCount=point=>point.future?"—":`${point.count} 次“冲动了”`;
 const pointText=(point,today)=>`${point.label} · ${pointCount(point)}${pointStatus(point,today)==="已统计"?"":` · ${pointStatus(point,today)}`}`;
 
-const intervalDateFormatter=new Intl.DateTimeFormat("zh-CN",{year:"numeric",month:"numeric",day:"numeric",hour:"2-digit",minute:"2-digit",hour12:false});
-function fullDateTime(value) {return intervalDateFormatter.format(new Date(value));}
-function shortDateTime(value) {
+const pad2=value=>String(value).padStart(2,"0");
+function dateTimeLabel(value) {
   const date=new Date(value);
-  return `${date.getMonth()+1}/${String(date.getDate()).padStart(2,"0")} ${String(date.getHours()).padStart(2,"0")}:${String(date.getMinutes()).padStart(2,"0")}`;
+  return `${date.getFullYear()}-${pad2(date.getMonth()+1)}-${pad2(date.getDate())} ${pad2(date.getHours())}:${pad2(date.getMinutes())}`;
 }
-function formatDuration(hours) {
-  if(hours===null||hours===undefined)return "—";
-  const totalMinutes=Math.max(0,Math.round(hours*60)),days=Math.floor(totalMinutes/1440),remaining=totalMinutes%1440,hrs=Math.floor(remaining/60),minutes=remaining%60;
-  if(days)return `${days}天${hrs?` ${hrs}小时`:""}${minutes?` ${minutes}分钟`:""}`;
-  if(hrs)return `${hrs}小时${minutes?` ${minutes}分钟`:""}`;
-  return `${minutes}分钟`;
-}
-function compactDuration(hours) {
-  if(hours===null||hours===undefined)return "—";
-  if(hours>=48)return `${+(hours/24).toFixed(1)}天`;
-  if(hours>=1)return `${+hours.toFixed(1)}小时`;
-  return `${Math.max(1,Math.round(hours*60))}分钟`;
-}
-function intervalChartValue(hours,useDays) {
-  if(useDays){const days=hours/24;return days<0.1?`${Math.max(1,Math.round(hours*60))}分钟`:`${+days.toFixed(days<1?2:1)}天`;}
-  if(hours<1)return `${Math.max(1,Math.round(hours*60))}分钟`;
-  return `${+hours.toFixed(1)}小时`;
-}
-const intervalPointText=point=>`${fullDateTime(point.occurredAt)} · 距离上次“冲动了” ${formatDuration(point.intervalHours)}（上次：${fullDateTime(point.previousOccurredAt)}）`;
+const hourValue=hours=>String(+Number(hours).toFixed(2));
+const hourText=hours=>`${hourValue(hours)}小时`;
+const intervalPointText=point=>`${dateTimeLabel(point.occurredAt)} · 距离上次“冲动了” ${hourText(point.intervalHours)}（上次：${dateTimeLabel(point.previousOccurredAt)}）`;
 function niceCeiling(value) {
   if(!Number.isFinite(value)||value<=1)return 1;
   const power=10**Math.floor(Math.log10(value)),normalized=value/power;
-  return (normalized<=1?1:normalized<=2?2:normalized<=5?5:10)*power;
-}
-function intervalRange({dimension,year,month,week}) {
-  if(dimension==="yearly")return {start:null,end:null};
-  if(dimension==="monthly")return {start:`${year}-01-01`,end:`${year}-12-31`};
-  const monthKey=`${year}-${String(month).padStart(2,"0")}`,lastDay=new Date(year,month,0,12).getDate();
-  if(dimension==="weekly")return {start:`${monthKey}-01`,end:`${monthKey}-${String(lastDay).padStart(2,"0")}`};
-  const start=(week-1)*7+1,end=week===4?lastDay:week*7;
-  return {start:`${monthKey}-${String(start).padStart(2,"0")}`,end:`${monthKey}-${String(end).padStart(2,"0")}`};
+  return (normalized<=1?1:normalized<=2?2:normalized<=2.5?2.5:normalized<=5?5:10)*power;
 }
 
 // 原生 SVG 支持离线查看，点击年份、月份和周段可逐层下钻。
@@ -83,39 +58,32 @@ function drawChart(points,{type,label,description,dimension,today}) {
 
 function drawIntervalChart(points) {
   const svg=document.querySelector("#interval-chart"),plot=document.querySelector("#interval-chart-plot");
-  const containerWidth=Math.max(280,Math.round(plot.getBoundingClientRect().width)||600),height=260,left=46,right=24,top=28,bottom=48;
+  const containerWidth=Math.max(280,Math.round(plot.getBoundingClientRect().width)||600),height=260,left=34,right=20,top=28,bottom=44;
   if(!points.length) {
     svg.setAttribute("viewBox",`0 0 ${containerWidth} ${height}`);svg.style.width="100%";svg.dataset.intervalCount="0";
-    svg.innerHTML=`<text x="${containerWidth/2}" y="${height/2-3}" text-anchor="middle" class="chart-axis interval-empty-title">至少记录两次“冲动了”后显示间隔</text><text x="${containerWidth/2}" y="${height/2+20}" text-anchor="middle" class="chart-axis interval-empty-copy">当前范围还没有可统计的间隔</text>`;
+    svg.innerHTML=`<text x="${containerWidth/2}" y="${height/2-3}" text-anchor="middle" class="chart-axis">近七天至少记录两次“冲动了”后显示间隔</text><text x="${containerWidth/2}" y="${height/2+20}" text-anchor="middle" class="chart-axis">当前近七天还没有可统计的间隔</text>`;
     return;
   }
-  const width=Math.max(containerWidth,points.length===1?320:points.length*68+left+right+48),plotWidth=width-left-right,plotHeight=height-top-bottom;
-  const maxHours=Math.max(...points.map(point=>point.intervalHours)),useDays=maxHours>=48,unit=useDays?24:1;
-  const values=points.map(point=>point.intervalHours/unit),maxValue=Math.max(1,...values),ceiling=niceCeiling(maxValue);
-  const innerLeft=left+24,innerRight=width-right-24;
+  const width=Math.max(containerWidth,points.length===1?360:points.length*128+left+right+112),plotHeight=height-top-bottom;
+  const maxHours=Math.max(...points.map(point=>point.intervalHours)),ceiling=niceCeiling(maxHours);
+  const innerLeft=left+56,innerRight=width-right-56;
   const xAt=index=>points.length===1?(innerLeft+innerRight)/2:innerLeft+(innerRight-innerLeft)*index/(points.length-1);
-  const yAt=value=>top+plotHeight-value/ceiling*plotHeight;
-  const coords=points.map((point,index)=>({x:xAt(index),y:yAt(values[index])}));
-  const ticks=(ceiling<=2?[0,.5,1]:[0,.25,.5,.75,1]).map(ratio=>ratio*ceiling);
+  const yAt=hours=>top+plotHeight-hours/ceiling*plotHeight;
+  const coords=points.map((point,index)=>({x:xAt(index),y:yAt(point.intervalHours)}));
+  const ticks=(ceiling<=5?[0,.5,1]:[0,.25,.5,.75,1]).map(ratio=>ratio*ceiling);
   const tickText=value=>value===0?"0":String(+value.toFixed(2));
-  let content=`<title id="interval-chart-title">距上次“冲动了”的间隔趋势</title><desc id="interval-chart-description">每个点表示一次“冲动了”距离上一次“冲动了”的间隔时间</desc>`;
+  let content=`<title id="interval-chart-title">近七天冲动间隔趋势</title><desc id="interval-chart-description">X轴为冲动发生时间（年月日时分），Y轴为距离上次冲动的小时数</desc>`;
   for(const tick of ticks) {
     const y=yAt(tick);
     content+=`<path d="M${left} ${y}H${width-right}" class="chart-gridline"/><text x="${left-8}" y="${y+4}" text-anchor="end" class="chart-axis">${tickText(tick)}</text>`;
   }
-  content+=`<path d="${coords.map((point,index)=>(index?"L":"M")+point.x+" "+point.y).join(" ")}" fill="none" stroke="#b18a6b" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" class="interval-line"/>`;
-  const labelEvery=Math.max(1,Math.ceil(points.length/Math.max(1,Math.floor(plotWidth/84)))),lastIndex=points.length-1;
-  const showLabel=index=>index===0||index===lastIndex||(index%labelEvery===0&&lastIndex-index>labelEvery/2);
+  content+=`<path d="${coords.map((point,index)=>(index?"L":"M")+point.x+" "+point.y).join(" ")}" fill="none" stroke="#b18a6b" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" class="chart-line"/>`;
   const bounds=coords.map((coord,index)=>index===0?left:(coords[index-1].x+coord.x)/2);bounds.push(width-right);
   points.forEach((point,index)=>{
-    const {x,y}=coords[index],detail=intervalPointText(point),title=`${fullDateTime(point.occurredAt)}，距离上次“冲动了” ${formatDuration(point.intervalHours)}`;
-    content+=`<circle cx="${x}" cy="${y}" r="4.5" fill="#fff" stroke="#b18a6b" stroke-width="2.2" class="interval-point"><title>${title}</title></circle>`;
-    if(showLabel(index)){
-      content+=`<text x="${x}" y="${Math.max(top-6,y-11)}" text-anchor="middle" class="chart-value interval-value">${intervalChartValue(point.intervalHours,useDays)}</text>`;
-      content+=`<text x="${x}" y="${height-bottom+22}" text-anchor="middle" class="chart-axis">${shortDateTime(point.occurredAt).split(" ")[0]}</text>`;
-      content+=`<text x="${x}" y="${height-bottom+38}" text-anchor="middle" class="chart-axis chart-week-dates">${shortDateTime(point.occurredAt).split(" ")[1]}</text>`;
-    }
-
+    const {x,y}=coords[index],detail=intervalPointText(point),title=`${dateTimeLabel(point.occurredAt)}，距离上次“冲动了” ${hourText(point.intervalHours)}`;
+    content+=`<circle cx="${x}" cy="${y}" r="4.5" fill="#fff" stroke="#b18a6b" stroke-width="2.2" class="chart-point"><title>${title}</title></circle>`;
+    content+=`<text x="${x}" y="${Math.max(top-6,y-11)}" text-anchor="middle" class="chart-value">${hourValue(point.intervalHours)}</text>`;
+    content+=`<text x="${x}" y="${height-bottom+24}" text-anchor="middle" class="chart-axis">${dateTimeLabel(point.occurredAt)}</text>`;
     content+=`<rect x="${bounds[index]}" y="${top-22}" width="${Math.max(1,bounds[index+1]-bounds[index])}" height="${height-top+22}" fill="transparent" data-interval-index="${index}" class="chart-hit" tabindex="0" aria-label="${detail}"><title>${detail}</title></rect>`;
   });
   svg.setAttribute("viewBox",`0 0 ${width} ${height}`);svg.style.width=`${width}px`;svg.dataset.intervalCount=String(points.length);svg.innerHTML=content;
@@ -174,30 +142,16 @@ export function renderCharts(state,today,selection={},type="bar") {
     for(const value of [pointCount(point),pointStatus(point,today)]){const cell=document.createElement("td");cell.textContent=value;row.append(cell);}body.append(row);
   }
 
-  const intervalInfo=resetIntervals(state,today),range=intervalRange(stats.selection);
-  const intervalPoints=intervalInfo.intervals.filter(point=>(!range.start||point.date>=range.start)&&(!range.end||point.date<=range.end));
-  const averageHours=intervalPoints.length?intervalPoints.reduce((sum,point)=>sum+point.intervalHours,0)/intervalPoints.length:null;
-  const longestHours=intervalPoints.length?intervalPoints.reduce((max,point)=>Math.max(max,point.intervalHours),0):null;
-  const latestHours=intervalPoints.length?intervalPoints.at(-1).intervalHours:null;
-  document.querySelector("#interval-summary").textContent=`${period} · ${intervalPoints.length} 个已完成间隔`;
-  document.querySelector("#interval-count").textContent=String(intervalPoints.length);
-  document.querySelector("#interval-latest").textContent=compactDuration(latestHours);
-  document.querySelector("#interval-average").textContent=compactDuration(averageHours);
-  document.querySelector("#interval-longest").textContent=compactDuration(longestHours);
-  document.querySelector("#interval-unit").textContent=`单位：${longestHours!==null&&longestHours>=48?"天":"小时"}`;
-  const intervalInstruction=intervalPoints.length?"悬停或轻点折线上的点，查看该次与上次“冲动了”的间隔。":"当前范围还没有可统计的间隔。";
+  const now=Date.now(),sevenDaysAgo=now-7*86400000;
+  const intervalPoints=resetIntervals(state,today,now).intervals.filter(point=>{
+    const occurredAt=Date.parse(point.occurredAt);
+    return occurredAt>=sevenDaysAgo&&occurredAt<=now;
+  });
+  const intervalInstruction=intervalPoints.length?"悬停、轻点或聚焦折线上的点，查看该次与上次“冲动了”的间隔。":"近七天还没有可统计的间隔。";
   document.querySelector("#interval-point-detail").textContent=intervalInstruction;
-  document.querySelector("#interval-caption").textContent=`当前范围：${period}。每个点代表一条“冲动了”记录距上一条“冲动了”的间隔；第一条记录没有“上一次”，不计入间隔。图表随上方统计范围联动；当前尚未结束的等待仍显示在“节奏蓄能站”。`;
+  document.querySelector("#interval-caption").textContent=`近七天：${dateTimeLabel(sevenDaysAgo)} 至 ${dateTimeLabel(now)}。X 轴为发生时间（年-月-日 时:分），Y 轴为距离上次“冲动了”的小时数；第一条记录没有“上一次”，不计入。此图固定显示近七天，不受上方统计范围影响。`;
   drawIntervalChart(intervalPoints);
   const intervalSvg=document.querySelector("#interval-chart");
   const showInterval=event=>{const target=event.target.closest("[data-interval-index]");if(!target)return null;const point=intervalPoints[Number(target.dataset.intervalIndex)];if(point)document.querySelector("#interval-point-detail").textContent=intervalPointText(point);return point;};
   intervalSvg.onpointermove=showInterval;intervalSvg.querySelectorAll("[data-interval-index]").forEach(el=>el.addEventListener("focusin",showInterval));
-  const intervalBody=document.querySelector("#interval-data");intervalBody.replaceChildren();
-  if(!intervalPoints.length){
-    const row=document.createElement("tr"),cell=document.createElement("td");cell.colSpan=3;cell.textContent="当前范围还没有可统计的间隔。";row.append(cell);intervalBody.append(row);
-  }else for(const point of intervalPoints){
-    const row=document.createElement("tr");
-    for(const value of [fullDateTime(point.occurredAt),formatDuration(point.intervalHours),fullDateTime(point.previousOccurredAt)]){const cell=document.createElement("td");cell.textContent=value;row.append(cell);}
-    intervalBody.append(row);
-  }
 }
