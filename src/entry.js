@@ -6,14 +6,13 @@ const moduleTypes=[
 ];
 const cardData=Array.from({length:10},(_,index)=>({...moduleTypes[index%2],number:index+1}));
 const cardCount=cardData.length;
-// 电脑端保持左右 3D 堆叠；手机端把同一组卡片改为上下堆叠，避免横向挤压。
-const stackLayout=[
-  {x:0,y:18,z:80,scale:1.06,rotateY:0,opacity:1},
-  {x:112,y:8,z:-10,scale:.9,rotateY:16,opacity:.94},
-  {x:180,y:0,z:-42,scale:.82,rotateY:22,opacity:.78},
-  {x:232,y:-5,z:-70,scale:.74,rotateY:27,opacity:.62},
-  {x:270,y:-8,z:-94,scale:.67,rotateY:31,opacity:.47},
-  {x:296,y:-10,z:-112,scale:.61,rotateY:34,opacity:.34}
+// 电脑端采用向右展开的 3D 封面堆叠；手机端把同一组卡片改为上下堆叠，避免横向挤压。
+const coverflowLayout=[
+  {x:0,y:0,z:0,scale:1,rotateY:0,opacity:1},
+  {x:210,y:2,z:-115,scale:.84,rotateY:-18,opacity:.78},
+  {x:420,y:4,z:-230,scale:.8,rotateY:-36,opacity:.56},
+  {x:630,y:6,z:-345,scale:.76,rotateY:-54,opacity:.42},
+  {x:840,y:8,z:-460,scale:.72,rotateY:-72,opacity:0}
 ];
 const verticalStackLayout=[
   {x:0,y:0,z:80,scale:1,rotateX:0,opacity:1},
@@ -46,30 +45,49 @@ function scheduleWheelUnlock(delay){
   wheelUnlockTimer=setTimeout(()=>{wheelLocked=false;},Math.max(0,wheelUnlockAt-performance.now()));
 }
 function fitStage(){
-  const vertical=isVertical(),stageWidth=vertical?390:720,stageHeight=vertical?704:260;
+  const vertical=isVertical(),stageWidth=vertical?390:1120,stageHeight=vertical?704:480;
   const scale=Math.max(.2,Math.min(shell.clientHeight/stageHeight,shell.clientWidth/stageWidth));
   shell.style.setProperty("--stage-w",`${stageWidth}px`);
   shell.style.setProperty("--stage-h",`${stageHeight}px`);
   shell.style.setProperty("--stage-scale",scale.toFixed(4));
-  shell.dataset.layout=vertical?"vertical":"horizontal";
-  shell.setAttribute("aria-roledescription",vertical?"10 张卡片的 3D 竖向堆叠轮播":"10 张卡片的 3D 横向堆叠轮播");
+  shell.dataset.layout=vertical?"vertical":"coverflow";
+  shell.setAttribute("aria-roledescription",vertical?"10 张卡片的 3D 竖向堆叠轮播":"10 张卡片的 3D 封面堆叠轮播");
   const hint=document.querySelector("#entry-hint-text");
-  if(hint)hint.textContent=vertical?"10 张卡片首尾相连 · 上下拖动卡片或滚动切换":"10 张卡片首尾相连 · 左右拖动卡片或上下滚动滚轮切换";
+  if(hint)hint.textContent=vertical?"10 张卡片首尾相连 · 上下拖动卡片或滚动切换":"10 张卡片首尾相连 · 左右拖动或上下滚动滚轮切换";
 }
 function applyCardPositions(){
-  const vertical=isVertical(),layouts=vertical?verticalStackLayout:stackLayout;
+  const vertical=isVertical();
   cards.forEach((card,index)=>{
-    const slot=((index-active)%cardCount+cardCount)%cardCount,signed=slot<=5?slot:slot-cardCount,depth=Math.abs(signed),layout=layouts[depth],direction=Math.sign(signed);
-    card.style.setProperty("--stack-x",`${vertical?0:layout.x*direction}px`);
-    card.style.setProperty("--stack-y",`${vertical?layout.y*direction:layout.y}px`);
-    card.style.setProperty("--stack-z",`${layout.z}px`);
-    card.style.setProperty("--stack-scale",layout.scale);
-    card.style.setProperty("--stack-rot-x",`${vertical?-(layout.rotateX||0)*direction:0}deg`);
-    card.style.setProperty("--stack-rot-y",`${vertical?0:layout.rotateY*direction}deg`);
-    card.style.setProperty("--card-opacity",layout.opacity);
-    card.style.setProperty("--drag-shift-x",`${vertical?0:dragShift}px`);
-    card.style.setProperty("--drag-shift-y",`${vertical?dragShift:0}px`);
-    card.style.zIndex=String(100-slot*8);
+    const slot=((index-active)%cardCount+cardCount)%cardCount;
+    if(vertical){
+      const signed=slot<=5?slot:slot-cardCount,depth=Math.abs(signed),layout=verticalStackLayout[depth],direction=Math.sign(signed);
+      card.style.setProperty("--stack-x","0px");
+      card.style.setProperty("--stack-y",`${layout.y*direction}px`);
+      card.style.setProperty("--stack-z",`${layout.z}px`);
+      card.style.setProperty("--stack-scale",layout.scale);
+      card.style.setProperty("--stack-rot-x",`${-(layout.rotateX||0)*direction}deg`);
+      card.style.setProperty("--stack-rot-y","0deg");
+      card.style.setProperty("--card-opacity",layout.opacity);
+      card.style.setProperty("--drag-shift-x","0px");
+      card.style.setProperty("--drag-shift-y",`${dragShift}px`);
+      card.style.zIndex=String(100-slot*8);
+      card.dataset.depth=String(depth);
+      card.inert=false;card.tabIndex=0;
+    }else{
+      const depth=Math.min(slot,coverflowLayout.length-1),layout=coverflowLayout[depth];
+      card.style.setProperty("--stack-x",`${layout.x}px`);
+      card.style.setProperty("--stack-y",`${layout.y}px`);
+      card.style.setProperty("--stack-z",`${layout.z}px`);
+      card.style.setProperty("--stack-scale",layout.scale);
+      card.style.setProperty("--stack-rot-x","0deg");
+      card.style.setProperty("--stack-rot-y",`${layout.rotateY}deg`);
+      card.style.setProperty("--card-opacity",layout.opacity);
+      card.style.setProperty("--drag-shift-x",`${dragShift}px`);
+      card.style.setProperty("--drag-shift-y","0px");
+      card.style.zIndex=String(100-slot*8);
+      card.dataset.depth=String(slot);
+      card.inert=slot>3;card.tabIndex=slot>3?-1:0;
+    }
   });
 }
 function render(){
@@ -104,6 +122,7 @@ cards.forEach((card,index)=>card.addEventListener("click",event=>{
   if(index===active)openActive();else choose(index);
 }));
 dots.forEach(dot=>dot.addEventListener("click",()=>choose(Number(dot.dataset.go))));
+
 shell.addEventListener("keydown",event=>{
   if(event.key==="ArrowDown"||event.key==="ArrowRight"){event.preventDefault();rotate(1);}
   else if(event.key==="ArrowUp"||event.key==="ArrowLeft"){event.preventDefault();rotate(-1);}
