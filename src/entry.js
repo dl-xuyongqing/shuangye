@@ -47,9 +47,11 @@ function scheduleWheelUnlock(delay){
 function fitStage(){
   const vertical=isVertical(),stageWidth=vertical?390:1120,stageHeight=vertical?704:480;
   const scale=Math.max(.2,Math.min(shell.clientHeight/stageHeight,shell.clientWidth/stageWidth));
+  const fanShiftX=vertical?0:-211*scale;
   shell.style.setProperty("--stage-w",`${stageWidth}px`);
   shell.style.setProperty("--stage-h",`${stageHeight}px`);
   shell.style.setProperty("--stage-scale",scale.toFixed(4));
+  shell.style.setProperty("--fan-shift-x",`${fanShiftX.toFixed(1)}px`);
   shell.dataset.layout=vertical?"vertical":"coverflow";
   shell.setAttribute("aria-roledescription",vertical?"10 张卡片的 3D 竖向堆叠轮播":"10 张卡片的 3D 封面堆叠轮播");
   const hint=document.querySelector("#entry-hint-text");

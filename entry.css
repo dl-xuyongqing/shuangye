@@ -92,34 +92,34 @@ button:focus-visible,a:focus-visible,.orbit-shell:focus-visible{outline:3px soli
 @media(max-width:760px) and (max-height:620px){.entry-hint{display:none}.entry-shell{padding-top:10px;padding-bottom:8px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important;scroll-behavior:auto!important}}
 
-
-/* ---------- 电脑端首页：参考 3D Cover Flow 的封面堆叠舞台 ---------- */
+/* ---------- 电脑端首页：左侧竖排标题 + 无底色居中封面堆叠 ---------- */
 @media (min-width:761px){
   html{background:#f3f5ee}
   .entry-shell{padding:clamp(14px,2.2vh,24px) clamp(24px,4vw,58px) clamp(10px,1.3vh,16px)}
-  .entry-top{width:100%;max-width:1120px;height:42px;margin:0 auto}
+  .entry-top{width:100%;max-width:1320px;height:42px;margin:0 auto}
   .entry-brand{font-size:22px}
   .privacy-chip{background:#fffdf9bd}
 
-  .entry-hero{width:100%;max-width:1120px;margin:0 auto;align-items:stretch;justify-content:flex-start}
-  .entry-copy{display:block;flex-shrink:0;margin-top:clamp(8px,1.8vh,18px);text-align:left}
-  .entry-eyebrow{display:inline-flex;align-items:center;gap:9px;color:#728366;font-size:10px;font-weight:700;letter-spacing:.22em;line-height:1}
-  .entry-eyebrow::before{content:"";width:24px;height:1px;background:#91a384}
-  .entry-copy h1{margin-top:9px;color:#213a2f;font-size:clamp(30px,3.2vw,44px);font-weight:700;line-height:1.18;letter-spacing:-.035em}
+  /* 标题与轮播共用同一块舞台：文字压在左侧竖排，卡片围绕页面中心展开。 */
+  .entry-hero{position:relative;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto auto;align-items:stretch;justify-content:stretch;width:100%;max-width:1320px;margin:0 auto;padding-top:0}
+  .entry-copy{grid-column:1;grid-row:1;align-self:center;justify-self:start;z-index:6;display:flex;flex-direction:row;align-items:center;justify-content:flex-start;gap:clamp(10px,1.1vw,18px);flex-shrink:0;margin:0;padding:0 8px 0 2px;text-align:left}
+  .entry-eyebrow{order:1;display:inline-block;color:#728366;font-size:9px;font-weight:700;letter-spacing:.22em;line-height:1;white-space:nowrap;writing-mode:vertical-rl;text-orientation:mixed;transform:rotate(180deg)}
+  .entry-eyebrow::before{display:none}
+  .entry-copy p{order:2;max-width:none;max-height:min(58vh,380px);margin:0;color:#7d8a7c;font-size:12px;line-height:1.65;letter-spacing:.16em;white-space:normal;writing-mode:vertical-rl;text-orientation:upright}
+  .entry-copy h1{order:3;margin:0;color:#213a2f;font-size:clamp(30px,2.8vw,42px);font-weight:700;line-height:1.05;letter-spacing:.12em;writing-mode:vertical-rl;text-orientation:upright}
   .entry-copy h1 span{color:#b37f5f}
-  .entry-copy p{max-width:640px;margin-top:8px;color:#7d8a7c;font-size:13px;line-height:1.65}
 
-  /* 深色舞台负责聚光，卡片继续沿用「双页」的草木绿与暖杏色。 */
-  .orbit-shell{position:relative;z-index:0;flex:1 1 auto;width:100%;min-height:340px;max-height:660px;margin:clamp(10px,1.7vh,16px) auto 0;border:1px solid #ffffff1f;border-radius:32px;background:radial-gradient(ellipse at 56% 40%,#83aa783b 0,transparent 40%),radial-gradient(ellipse at 82% 58%,#dda1742e 0,transparent 33%),linear-gradient(145deg,#17251f 0%,#0e1613 56%,#090f0d 100%);box-shadow:0 28px 70px #1b342526,inset 0 1px 0 #ffffff13;overflow:hidden}
-  .orbit-shell::before{content:"";position:absolute;inset:0;z-index:0;pointer-events:none;background:linear-gradient(115deg,#ffffff0b,transparent 25%,transparent 76%,#ffffff08),radial-gradient(circle at 50% 48%,transparent 0 34%,#ffffff09 34.2% 34.45%,transparent 34.65% 100%)}
-  .orbit-glow{left:50%;top:48%;z-index:0;width:min(78vw,900px);height:min(46vh,430px);background:radial-gradient(ellipse,#b8d99a24 0,#efbf9812 43%,transparent 72%);filter:blur(18px)}
-  .orbit-track{z-index:2;width:var(--stage-w,1120px);height:var(--stage-h,480px);perspective:1100px}
-  .orbit-track::after{content:"";position:absolute;left:50%;top:calc(50% + 184px);z-index:0;width:360px;height:48px;transform:translate(-50%,-50%);border-radius:50%;background:radial-gradient(ellipse,#000000 0,#00000066 34%,transparent 72%);filter:blur(11px);opacity:.58;pointer-events:none}
+  /* 舞台不再使用深色面板，背景直接透出页面原有的草木绿与暖杏色。 */
+  .orbit-shell{grid-column:1;grid-row:1;justify-self:center;align-self:center;width:100%;height:100%;min-height:340px;max-height:660px;margin:0;border:0;border-radius:0;background:transparent;box-shadow:none;overflow:visible}
+  .orbit-shell::before{display:none}
+  .orbit-glow{left:50%;top:50%;z-index:0;width:min(74vw,920px);height:min(48vh,460px);transform:translate(-50%,-50%);background:radial-gradient(ellipse,#ffffffc7 0,#eff4e899 46%,transparent 72%);filter:blur(22px)}
+  .orbit-track{z-index:2;width:var(--stage-w,1120px);height:var(--stage-h,480px);perspective:1100px;transform:translate(calc(-50% + var(--fan-shift-x,0px)),-50%) scale(var(--stage-scale,1))}
+  .orbit-track::after{content:"";position:absolute;left:50%;top:calc(50% + 184px);z-index:0;width:360px;height:48px;transform:translate(-50%,-50%);border-radius:50%;background:radial-gradient(ellipse,#304a3a4d 0,#304a3a1f 38%,transparent 72%);filter:blur(14px);opacity:.72;pointer-events:none}
 
-  /* 卡片改为封面比例，插画裁到右侧拱窗，左侧留出竖排文字区。 */
-  .module-card{display:block;width:270px;height:352px;margin-left:-135px;margin-top:-176px;padding:0;border:1px solid #ffffff3d;border-radius:24px;background:#1c372d;box-shadow:0 30px 64px #00000059,inset 0 1px 0 #ffffff38;overflow:hidden;isolation:isolate;opacity:var(--card-opacity,.55);filter:saturate(.84) brightness(.82);transform-origin:50% 50%;transition:transform .68s cubic-bezier(.2,.82,.22,1),opacity .46s,filter .36s,box-shadow .36s}
-  .module-card[data-active=true]{filter:none;box-shadow:0 40px 88px #0000007d,0 0 0 1px #fff6dc99,0 0 0 7px #ffffff0a,inset 0 1px 0 #ffffff4d}
-  .module-card[data-active=false]:hover{filter:saturate(.96) brightness(.95)}
+  /* 卡片保留封面比例与左侧竖排文字，在浅色页面上以柔和投影区分层次。 */
+  .module-card{display:block;width:270px;height:352px;margin-left:-135px;margin-top:-176px;padding:0;border:1px solid #ffffff7a;border-radius:24px;background:#1c372d;box-shadow:0 24px 50px #2942332e,0 0 0 1px #ffffff9e,inset 0 1px 0 #ffffff42;overflow:hidden;isolation:isolate;opacity:var(--card-opacity,.55);filter:saturate(.84) brightness(.95);transform-origin:50% 50%;transition:transform .68s cubic-bezier(.2,.82,.22,1),opacity .46s,filter .36s,box-shadow .36s}
+  .module-card[data-active=true]{filter:none;box-shadow:0 34px 70px #2942334d,0 12px 24px #29423324,0 0 0 1px #ffffffeb,0 0 0 7px #ffffff70,inset 0 1px 0 #ffffff66}
+  .module-card[data-active=false]:hover{filter:saturate(.96) brightness(1)}
   .lulema-module{--cover-veil:#16342a;--cover-veil-soft:#2b5946c4;--cover-ink:#f5f5e9;--cover-muted:#c8d7bd;--cover-number:#214237}
   .ledger-module{--cover-veil:#4a3126;--cover-veil-soft:#80533dc4;--cover-ink:#fff3e5;--cover-muted:#eed0b8;--cover-number:#5a3929}
   .module-card::before{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;background:linear-gradient(90deg,var(--cover-veil) 0%,var(--cover-veil) 27%,var(--cover-veil-soft) 48%,transparent 72%),linear-gradient(0deg,#07110dc2 0%,transparent 36%)}
@@ -139,24 +139,23 @@ button:focus-visible,a:focus-visible,.orbit-shell:focus-visible{outline:3px soli
   .ledger-module .card-title{color:var(--cover-ink)}
   .card-desc{left:102px;top:77px;display:block;margin:0;max-height:210px;overflow:hidden;color:var(--cover-muted);font-size:10.5px;font-weight:500;line-height:1.35;letter-spacing:.16em;white-space:normal;writing-mode:vertical-rl;text-orientation:upright;opacity:.82;transition:opacity .25s}
   .ledger-module .card-desc{color:var(--cover-muted)}
-  .card-enter{right:15px;bottom:15px;display:inline-flex;align-items:center;gap:3px;padding:6px 7px 6px 11px;border:1px solid #ffffffe0;border-radius:999px;background:#fffaf0eb;color:#244534;font-size:11px;font-weight:650;white-space:nowrap;box-shadow:0 8px 20px #00000030;backdrop-filter:blur(8px);transition:opacity .25s,transform .25s,background .25s}
+  .card-enter{right:15px;bottom:15px;display:inline-flex;align-items:center;gap:3px;padding:6px 7px 6px 11px;border:1px solid #ffffffe0;border-radius:999px;background:#fffaf0eb;color:#244534;font-size:11px;font-weight:650;white-space:nowrap;box-shadow:0 8px 20px #29423326;backdrop-filter:blur(8px);transition:opacity .25s,transform .25s,background .25s}
   .ledger-module .card-enter{color:#6f4935}
   .card-enter svg{width:13px;height:13px;stroke-width:1.9}
   .module-card[data-active=true]:hover .card-enter{background:#fffdf7;transform:translateX(2px)}
 
   .orbit-center{display:none}
 
-  .orbit-dots{gap:6px;margin-top:12px}
+  .orbit-dots{grid-column:1;grid-row:2;gap:6px;margin-top:12px}
   .orbit-dots button{width:6px;height:6px;background:#c6d2bc}
   .orbit-dots button[aria-selected=true]{width:22px;background:#56765b}
-  .entry-hint{width:100%;max-width:1120px;margin:8px auto 0;padding-top:10px;border-top:1px solid #dfe5d8;justify-content:space-between;gap:16px;color:#879580;font-size:10px;line-height:1.5;letter-spacing:.06em;text-align:left}
+  .entry-hint{grid-column:1;grid-row:3;width:100%;max-width:none;margin:8px 0 0;padding-top:10px;border-top:1px solid #dfe5d8;justify-content:space-between;gap:16px;color:#879580;font-size:10px;line-height:1.5;letter-spacing:.06em;text-align:left}
   .entry-hint span+span::before{display:none}
 }
 
 @media(min-width:761px) and (max-height:680px){
-  .entry-copy{margin-top:8px}
-  .entry-copy h1{margin-top:6px;font-size:clamp(26px,3vw,34px)}
-  .entry-copy p{margin-top:5px}
+  .entry-copy h1{font-size:clamp(26px,2.5vw,34px)}
+  .entry-copy p{max-height:min(62vh,340px);font-size:11px}
   .orbit-shell{min-height:300px;max-height:480px}
   .entry-hint{margin-top:5px;padding-top:6px}
 }
