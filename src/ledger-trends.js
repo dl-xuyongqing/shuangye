@@ -40,11 +40,11 @@ function emptyBox(text,{action=false}={}){
   return box;
 }
 function totalReading(item){
-  const savings=item.savingsTotal>0?`（其中储蓄 ${money(item.savingsTotal)}）`:"";
+  const savings=item.savingsTotal>0?`（储蓄 ${money(item.savingsTotal)}）`:"";
   return `${ledgerMonthLabel(item.month)} · 收入 ${item.incomeTotal===null?"未录入":money(item.incomeTotal)} · 支出 ${item.repaymentTotal===null?"未录入":`${money(item.repaymentTotal)}${savings}`} · 结余 ${item.balanceCents===null?"未录入":money(item.balanceCents)}`;
 }
 function categoryReading(item){
-  return `${ledgerMonthLabel(item.month)} · ${item.amountCents===null?"未录入":`${money(item.amountCents)}${item.isSavings?"（储蓄，不扣减支出）":""}`}`;
+  return `${ledgerMonthLabel(item.month)} · ${item.amountCents===null?"未录入":`${money(item.amountCents)}${item.isSavings?"（储蓄）":""}`}`;
 }
 
 // 合计组合图：每月收入、支出（含储蓄分段）分组柱状，叠加结余折线；透明度较低的区域提供整月悬停/轻点读数。
@@ -154,7 +154,7 @@ function renderCategoryCard(category,items,month,type,selected){
   const mini=el("div","trend-mini");mini.innerHTML=renderMiniChart(items,category.kind,type);
   const reading=el("p","trend-card-reading",categoryReading(latest));
   const recorded=items.filter(item=>item.amountCents!==null),sum=recorded.reduce((total,item)=>total+item.amountCents,0),savingsSum=recorded.reduce((total,item)=>total+(item.savingsCents||0),0);
-  const foot=el("div","trend-card-foot"),meta=el("span","trend-card-meta",recorded.length?`${recorded.length}/12 个月已录 · 已录合计 ${money(sum)}${savingsSum>0?`（其中储蓄 ${money(savingsSum)}）`:""}`:"近 12 个月暂无记录");
+  const foot=el("div","trend-card-foot"),meta=el("span","trend-card-meta",recorded.length?`${recorded.length}/12 个月已录 · 已录合计 ${money(sum)}${savingsSum>0?`（储蓄 ${money(savingsSum)}）`:""}`:"近 12 个月暂无记录");
   const button=el("button","text-button trend-card-compare","同比 / 环比");button.type="button";button.dataset.trendCompare=category.id;button.setAttribute("aria-label",`在同比与环比中查看${category.name}`);button.setAttribute("aria-pressed",String(selected));
   foot.append(meta,button);
   const showMonth=event=>{const target=event.target.closest("[data-mini-index]");if(!target)return;const item=items[Number(target.dataset.miniIndex)];if(item)reading.textContent=categoryReading(item);};

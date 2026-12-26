@@ -210,3 +210,23 @@
   .entry-savings-field{justify-content:flex-start;min-height:0;padding:2px 1px}
   .entry-savings-toggle{font-size:12px}
 }
+
+/* 年度统计：年度收入、年度支出与年度结余。 */
+.annual-panel{margin-top:18px;padding:22px 25px}
+.annual-panel .panel-heading p{line-height:1.8}
+.annual-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:16px}
+.annual-card{display:flex;flex-direction:column;gap:4px;padding:14px 16px;border:1px solid #e9eee2;border-radius:14px;background:#f8faf5;min-width:0}
+.annual-card>span{font-size:11px;color:#72846c}
+.annual-card>strong{font:600 clamp(20px,2vw,26px)/1.25 var(--number);color:#354b3e;font-variant-numeric:tabular-nums;letter-spacing:.2px;overflow-wrap:anywhere}
+.annual-card>small{font-size:9px;color:#9aa591;line-height:1.6}
+.annual-card.repayment{background:#fdf7f1;border-color:#f1e5d9}
+.annual-card.repayment>strong{color:#745a49}
+.annual-card.balance>strong{color:#405843}
+.annual-card.balance[data-state=negative]>strong{color:#b1765e}
+.annual-card.balance[data-state=positive]>strong{color:#42664c}
+@media(max-width:680px){
+  .annual-panel{padding:19px 17px;border-radius:17px}
+  .annual-grid{grid-template-columns:1fr;gap:8px;margin-top:13px}
+  .annual-card{padding:12px 14px}
+  .annual-card>strong{font-size:23px}
+}

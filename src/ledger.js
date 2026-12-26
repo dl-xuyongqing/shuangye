@@ -1,4 +1,4 @@
-import {LEDGER_FORMAT_VERSION,MAX_LEDGER_CATEGORIES,LEDGER_CATEGORY_KINDS,LEDGER_KEY_PATTERN,emptyLedgerState,isLedgerMonth,ledgerMonthLabel,shiftLedgerMonth,sortedCategories,addLedgerCategory,renameLedgerCategory,deleteLedgerCategory,entryFor,saveLedgerEntryBatch,deleteLedgerEntry,ledgerSummary,categoryComparison,categoryHistory,mergeLedgerStates,validateLedgerState,parseLedgerAmount,formatLedgerCents} from "./ledger-model.js";
+import {LEDGER_FORMAT_VERSION,MAX_LEDGER_CATEGORIES,LEDGER_CATEGORY_KINDS,LEDGER_KEY_PATTERN,emptyLedgerState,isLedgerMonth,ledgerMonthLabel,shiftLedgerMonth,sortedCategories,addLedgerCategory,renameLedgerCategory,deleteLedgerCategory,entryFor,saveLedgerEntryBatch,deleteLedgerEntry,ledgerSummary,ledgerAnnualSummary,categoryComparison,categoryHistory,mergeLedgerStates,validateLedgerState,parseLedgerAmount,formatLedgerCents} from "./ledger-model.js";
 import {renderLedgerTrends} from "./ledger-trends.js";
 import {loadLedgerState,saveLedgerState,LEDGER_STATE_KEY,LEDGER_CLOUD_KEY,loadLedgerCloud,saveLedgerCloud} from "./ledger-storage.js";
 import {loadCloud as loadLulemaCloud} from "./storage.js";
@@ -37,10 +37,20 @@ function render(){
   $("#summary-month-label").textContent=ledgerMonthLabel(selectedMonth);
   $("#income-total").textContent=money(summary.incomeTotal);$("#repayment-total").textContent=money(summary.repaymentTotal);$("#balance-total").textContent=money(summary.balanceCents);
   $("#income-note").textContent=`已录入 ${summary.incomeRecorded} / ${summary.income.length} 个分类`;
-  $("#repayment-note").textContent=`已录入 ${summary.repaymentRecorded} / ${summary.repayment.length} 个分类${summary.savingsTotal>0?` · 其中储蓄 ${money(summary.savingsTotal)}`:""}`;
-  $("#balance-note").textContent=summary.categories.length?(summary.savingsTotal>0?"收入减去支出（储蓄不扣减）":"收入减去支出"):"先添加分类，再记第一笔";
+  $("#repayment-note").textContent=`已录入 ${summary.repaymentRecorded} / ${summary.repayment.length} 个分类${summary.savingsTotal>0?` · 储蓄 ${money(summary.savingsTotal)}`:""}`;
+  $("#balance-note").textContent=summary.categories.length?"收入减去支出":"先添加分类，再记第一笔";
   const balanceCard=$("#balance-card");balanceCard.dataset.state=summary.balanceCents<0?"negative":summary.balanceCents>0?"positive":"";
-  renderSummary(summary);renderCompare();renderTrends();renderDetail(summary);renderCategoryList();renderCloud();
+  renderAnnual();renderSummary(summary);renderCompare();renderTrends();renderDetail(summary);renderCategoryList();renderCloud();
+}
+function renderAnnual(){
+  const year=Number(selectedMonth.slice(0,4)),annual=ledgerAnnualSummary(state,year);
+  $("#annual-year-label").textContent=`${year} 年`;
+  $("#annual-income").textContent=money(annual.incomeTotal);
+  $("#annual-income-note").textContent=`已录入 ${annual.incomeMonths} 个月`;
+  $("#annual-expense").textContent=money(annual.expenseTotal);
+  $("#annual-expense-note").textContent=annual.savingsTotal>0?`含储蓄 ${money(annual.savingsTotal)}（不扣减年度结余）`:"不含储蓄";
+  $("#annual-balance").textContent=money(annual.balanceCents);
+  $("#annual-balance-card").dataset.state=annual.balanceCents<0?"negative":annual.balanceCents>0?"positive":"";
 }
 function emptyState(text,{actionLabel=null,attributes=null,className=""}={}){
   const box=el("div",`empty-state ${className}`.trim());box.append(el("span","",text));
@@ -60,7 +70,7 @@ function renderSummaryGroup(kind,title,items,total){
     const main=el("span","row-main");main.append(el("strong","",category.name));
     const share=entry&&total>0?Math.round(amountCents/total*100):0;
     const savings=kind==="repayment"&&entry?.isSavings;
-    main.append(el("small","",entry?(savings?(total>0?`已录入 · 储蓄（不扣减支出） · 占该组 ${share}%`:"已录入 · 储蓄（不扣减支出）"):(total>0?`已录入 · 占该组 ${share}%`:"已录入 · 本月合计为 0")):"本月未录入"));
+    main.append(el("small","",entry?(savings?(total>0?`已录入 · 储蓄 · 占该组 ${share}%`:"已录入 · 储蓄"):(total>0?`已录入 · 占该组 ${share}%`:"已录入 · 本月合计为 0")):"本月未录入"));
     const valueWrap=el("span",`row-value${entry?"":" missing"}`);valueWrap.append(el("strong","",entry?money(amountCents):"未录入"));
     if(entry){const bar=el("i","row-bar"),fill=document.createElement("b");fill.style.width=`${share}%`;bar.append(fill);valueWrap.append(bar);}
     row.append(main,valueWrap);list.append(row);
@@ -92,7 +102,7 @@ function setEntryKind(kind){
 function entryRowHint(draft){
   const name=trimmedCategoryText(draft.categoryText),kindText=entryKind==="income"?"收入":"支出";
   if(!name)return {text:"选择已有分类，或直接输入新分类名称",tone:""};
-  const category=existingEntryCategory(entryKind,name),savingsNote=entryKind==="repayment"&&draft.isSavings?"，标记为储蓄（不扣减支出）":"";
+  const category=existingEntryCategory(entryKind,name),savingsNote=entryKind==="repayment"&&draft.isSavings?"，标记为储蓄（计入当月支出）":"";
   if(category)return {text:`已有分类，保存时会更新该分类本月金额${savingsNote}`,tone:"existing"};
   return {text:`将新增${kindText}分类“${name}”${savingsNote}`,tone:"new"};
 }
@@ -137,7 +147,7 @@ function renderEntryRows(){
       savingsField=el("label","entry-field entry-savings-field");
       const savingsLabel=el("span","entry-field-label","是否储蓄"),toggle=el("span","entry-savings-toggle"),checkbox=document.createElement("input"),track=el("span","entry-savings-track"),text=el("span","entry-savings-text",draft.isSavings?"是":"否");
       savingsLabel.setAttribute("aria-hidden","true");checkbox.type="checkbox";checkbox.className="entry-savings-input";checkbox.dataset.entrySavings="";checkbox.checked=Boolean(draft.isSavings);
-      checkbox.setAttribute("role","switch");checkbox.setAttribute("aria-label",`第 ${index+1} 笔是否储蓄（是则不扣减支出）`);checkbox.title="选择“是”表示这笔是储蓄，不扣减支出";
+      checkbox.setAttribute("role","switch");checkbox.setAttribute("aria-label",`第 ${index+1} 笔是否储蓄`);checkbox.title="选择“是”表示这笔是储蓄，计入当月支出";
       track.setAttribute("aria-hidden","true");toggle.append(checkbox,track,text);savingsField.append(savingsLabel,toggle);
     }
 
@@ -189,7 +199,7 @@ function renderHistory(history,kind){
   for(const item of history){
     const missing=item.amountCents===null,bar=el("div",`history-bar ${kind}${missing?" missing":""}${item===history[history.length-1]?" active":""}`);
     bar.tabIndex=0;bar.dataset.historyMonth=item.month;bar.dataset.historyAmount=missing?"":String(item.amountCents);
-    const reading=`${ledgerMonthLabel(item.month)}${kind==="income"?"收入":"支出"} · ${missing?"未录入":money(item.amountCents)}${item.isSavings?"（储蓄，不扣减支出）":""}`;bar.setAttribute("aria-label",reading);bar.title=reading;
+    const reading=`${ledgerMonthLabel(item.month)}${kind==="income"?"收入":"支出"} · ${missing?"未录入":money(item.amountCents)}${item.isSavings?"（储蓄）":""}`;bar.setAttribute("aria-label",reading);bar.title=reading;
     bar.append(el("span","bar-value",missing?"—":shortMoney(item.amountCents)));
     const track=el("div","bar-track"),fill=document.createElement("i");fill.style.height=missing?"3px":`${max?Math.max(4,Math.round(item.amountCents/max*100)):4}%`;track.append(fill);bar.append(track,el("small","",`${Number(item.month.slice(5))}月`));
     bar.addEventListener("mouseenter",()=>showHistoryBar(bar));bar.addEventListener("focus",()=>showHistoryBar(bar));bar.addEventListener("click",()=>showHistoryBar(bar));
@@ -234,7 +244,7 @@ function renderDetail(summary){
   for(const {category,entry,amountCents} of recorded){
     const row=el("div","detail-row"),kind=el("span",`detail-kind ${category.kind}`,ENTRY_KIND_LABEL[category.kind]);
     const main=el("div","detail-main"),savings=category.kind==="repayment"&&entry.isSavings;
-    main.append(el("strong","",category.name),el("small","",`${ledgerMonthLabel(selectedMonth)}${savings?" · 储蓄（不扣减支出）":""}`));
+    main.append(el("strong","",category.name),el("small","",`${ledgerMonthLabel(selectedMonth)}${savings?" · 储蓄":""}`));
     const amount=el("strong","detail-amount",money(amountCents));
     const actions=el("div","detail-actions"),edit=el("button","","修改"),remove=el("button","danger","删除");edit.type=remove.type="button";edit.dataset.openEntry="";edit.dataset.kind=category.kind;edit.dataset.categoryId=category.id;remove.dataset.deleteEntry=entry.id;edit.setAttribute("aria-label",`修改${category.name}本月金额`);remove.setAttribute("aria-label",`删除${category.name}本月记录`);actions.append(edit,remove);
     row.append(kind,main,amount,actions);list.append(row);

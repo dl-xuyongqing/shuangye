@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {emptyLedgerState,addLedgerCategory,renameLedgerCategory,deleteLedgerCategory,sortedCategories,setLedgerEntry,saveLedgerEntryBatch,deleteLedgerEntry,entryFor,ledgerSummary,compareLedgerAmounts,categoryComparison,categoryHistory,ledgerHistory,mergeLedgerStates,validateLedgerState,parseLedgerAmount,formatLedgerCents,shiftLedgerMonth,LEDGER_KEY_PATTERN,LEDGER_FORMAT_VERSION} from "../src/ledger-model.js";
+import {emptyLedgerState,addLedgerCategory,renameLedgerCategory,deleteLedgerCategory,sortedCategories,setLedgerEntry,saveLedgerEntryBatch,deleteLedgerEntry,entryFor,ledgerSummary,ledgerAnnualSummary,compareLedgerAmounts,categoryComparison,categoryHistory,ledgerHistory,mergeLedgerStates,validateLedgerState,parseLedgerAmount,formatLedgerCents,shiftLedgerMonth,LEDGER_KEY_PATTERN,LEDGER_FORMAT_VERSION} from "../src/ledger-model.js";
 import {createTrendScale} from "../src/ledger-trends.js";
 import {deriveLedgerKey,synchronizeLedger} from "../src/ledger-cloud.js";
 import {createSyncKey} from "../src/model.js";
@@ -137,7 +137,7 @@ test("趋势图坐标轴兼容负结余和全零金额",()=>{
   assert.equal(mixed.ticks.every((value,index,all)=>index===0||value>all[index-1]),true);
   const zero=createTrendScale([0,0,0],4);assert.equal(zero.min,0);assert.ok(zero.max>0);assert.ok(zero.ticks.includes(0));
 });
-test("标记为储蓄的支出计入支出合计但不扣减结余，并进入趋势统计",()=>{
+test("标记为储蓄的支出计入当月支出并参与当月结余，年度结余不含储蓄",()=>{
   let s=emptyLedgerState();
   s=addLedgerCategory(s,{name:"工资",kind:"income"},1000);s=addLedgerCategory(s,{name:"花呗",kind:"repayment"},1001);s=addLedgerCategory(s,{name:"定期存款",kind:"repayment"},1002);
   const byName=Object.fromEntries(Object.values(s.categories).map(c=>[c.name,c.id]));
@@ -145,17 +145,23 @@ test("标记为储蓄的支出计入支出合计但不扣减结余，并进入�
   s=setLedgerEntry(s,{month:"2026-12",categoryId:byName["花呗"],amountCents:35000},2001);
   s=setLedgerEntry(s,{month:"2026-12",categoryId:byName["定期存款"],amountCents:200000,isSavings:true},2002);
   const summary=ledgerSummary(s,"2026-12");
-  assert.equal(summary.repaymentTotal,235000);assert.equal(summary.savingsTotal,200000);assert.equal(summary.expenseTotal,35000);assert.equal(summary.balanceCents,965000);
+  assert.equal(summary.repaymentTotal,235000);assert.equal(summary.savingsTotal,200000);assert.equal(summary.expenseTotal,35000);assert.equal(summary.balanceCents,765000);
   const incomeSavings=setLedgerEntry(s,{month:"2026-12",categoryId:byName["工资"],amountCents:1000000,isSavings:true},2003);
   assert.equal(entryFor(incomeSavings,"2026-12",byName["工资"]).isSavings,false,"收入分类不会标记为储蓄");
   const history=ledgerHistory(s,"2026-12");
-  assert.equal(history.at(-1).repaymentTotal,235000);assert.equal(history.at(-1).savingsTotal,200000);assert.equal(history.at(-1).balanceCents,965000);
+  assert.equal(history.at(-1).repaymentTotal,235000);assert.equal(history.at(-1).savingsTotal,200000);assert.equal(history.at(-1).balanceCents,765000);
   const catHistory=categoryHistory(s,byName["定期存款"],"2026-12");
   assert.equal(catHistory.at(-1).amountCents,200000);assert.equal(catHistory.at(-1).savingsCents,200000);assert.equal(catHistory.at(-1).isSavings,true);
   const legacy=structuredClone(s);delete legacy.entries[Object.keys(legacy.entries).find(id=>legacy.entries[id].categoryId===byName["定期存款"])].isSavings;
   assert.equal(validateLedgerState(legacy).entries[Object.keys(legacy.entries).find(id=>legacy.entries[id].categoryId===byName["定期存款"])].isSavings,false);
   const batch=saveLedgerEntryBatch(emptyLedgerState(),{month:"2026-12",kind:"repayment",rows:[{name:"定期存款",amountCents:50000,isSavings:true},{name:"花呗",amountCents:30000}]},3000);
-  assert.equal(ledgerSummary(batch,"2026-12").savingsTotal,50000);assert.equal(ledgerSummary(batch,"2026-12").balanceCents,-30000);
+  assert.equal(ledgerSummary(batch,"2026-12").savingsTotal,50000);assert.equal(ledgerSummary(batch,"2026-12").balanceCents,-80000);
+  s=setLedgerEntry(s,{month:"2026-11",categoryId:byName["工资"],amountCents:500000},2004);
+  s=setLedgerEntry(s,{month:"2025-12",categoryId:byName["工资"],amountCents:999999},2005);
+  const annual=ledgerAnnualSummary(s,2026);
+  assert.equal(annual.incomeTotal,1500000);assert.equal(annual.expenseTotal,235000);assert.equal(annual.savingsTotal,200000);assert.equal(annual.netExpense,35000);
+  assert.equal(annual.balanceCents,1465000);assert.equal(annual.incomeMonths,2);assert.equal(annual.expenseMonths,1);
+  assert.throws(()=>ledgerAnnualSummary(s,"2026"),/年份/);
 });
 test("同步合并按修改时间收敛，删除和改名不会被旧设备复活",()=>{
   let base=emptyLedgerState();base=addLedgerCategory(base,{name:"工资",kind:"income"},1000);const id=Object.keys(base.categories)[0];

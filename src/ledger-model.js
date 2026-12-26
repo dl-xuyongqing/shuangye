@@ -132,9 +132,21 @@ export function ledgerSummary(state,month){
   const categories=sortedCategories(state).map(category=>{const entry=entryFor(state,month,category.id);return {category,entry,amountCents:entry?entry.amountCents:null};});
   const income=categories.filter(item=>item.category.kind==="income"),repayment=categories.filter(item=>item.category.kind==="repayment");
   const incomeTotal=income.reduce((sum,item)=>sum+(item.amountCents??0),0),repaymentTotal=repayment.reduce((sum,item)=>sum+(item.amountCents??0),0);
-  // 标记为储蓄的支出仍计入支出合计，但不参与结余扣减。
+  // 储蓄仍计入当月支出合计并参与当月结余扣减；expenseTotal 为不含储蓄的支出，用于年度结余统计。
   const savingsTotal=repayment.reduce((sum,item)=>sum+(item.entry?.isSavings?(item.amountCents??0):0),0),expenseTotal=repaymentTotal-savingsTotal;
-  return {month,categories,income,repayment,incomeTotal,repaymentTotal,savingsTotal,expenseTotal,balanceCents:incomeTotal-expenseTotal,incomeRecorded:income.filter(item=>item.entry).length,repaymentRecorded:repayment.filter(item=>item.entry).length};
+  return {month,categories,income,repayment,incomeTotal,repaymentTotal,savingsTotal,expenseTotal,balanceCents:incomeTotal-repaymentTotal,incomeRecorded:income.filter(item=>item.entry).length,repaymentRecorded:repayment.filter(item=>item.entry).length};
+}
+export function ledgerAnnualSummary(state,year){
+  if(!Number.isInteger(year)||year<1900||year>2100)throw new Error("年份不正确");
+  let incomeTotal=0,expenseTotal=0,savingsTotal=0,incomeMonths=0,expenseMonths=0;
+  for(let month=1;month<=12;month++){
+    const summary=ledgerSummary(state,`${year}-${String(month).padStart(2,"0")}`);
+    incomeTotal+=summary.incomeTotal;expenseTotal+=summary.repaymentTotal;savingsTotal+=summary.savingsTotal;
+    if(summary.incomeRecorded>0)incomeMonths++;
+    if(summary.repaymentRecorded>0)expenseMonths++;
+  }
+  const netExpense=expenseTotal-savingsTotal;
+  return {year,incomeTotal,expenseTotal,savingsTotal,netExpense,balanceCents:incomeTotal-netExpense,incomeMonths,expenseMonths};
 }
 export function compareLedgerAmounts(currentEntry,baseEntry){
   if(!currentEntry)return {status:"current-missing",currentCents:null,baseCents:baseEntry?.amountCents??null,deltaCents:null,percent:null};

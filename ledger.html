@@ -38,6 +38,7 @@
       <div class="sidebar-label">我的账本</div>
       <nav class="side-nav" aria-label="导航">
         <a class="nav-item active" href="#ledger-summary"><svg><use href="#i-trend"/></svg>月度汇总</a>
+        <a class="nav-item" href="#annual-summary"><svg><use href="#i-wallet"/></svg>年度统计</a>
         <a class="nav-item" href="#trend-overview"><svg><use href="#i-trend"/></svg>趋势总览</a>
         <a class="nav-item" href="#ledger-detail"><svg><use href="#i-wallet"/></svg>本月明细</a>
         <button class="nav-item" type="button" data-open-categories><svg><use href="#i-plus"/></svg>分类管理</button>
@@ -70,13 +71,25 @@
         <article class="kpi-card balance-card" id="balance-card"><div class="kpi-top"><span class="kpi-icon"><svg><use href="#i-trend"/></svg></span><div><p>收入减支出</p><small id="balance-note">未录入时按 0 参与合计</small></div></div><strong id="balance-total">¥0.00</strong></article>
       </section>
 
+      <section class="panel annual-panel" id="annual-summary" aria-labelledby="annual-title">
+        <div class="panel-heading">
+          <div><div class="eyebrow">YEARLY SUMMARY</div><h2 id="annual-title">年度统计</h2><p>按所选月份所在自然年汇总 1–12 月已录入金额；年度结余按“收入 - 支出（不含储蓄）”计算。</p></div>
+          <span class="month-chip" id="annual-year-label"></span>
+        </div>
+        <div class="annual-grid">
+          <article class="annual-card income"><span>年度收入</span><strong id="annual-income">¥0.00</strong><small id="annual-income-note">已录入 0 个月</small></article>
+          <article class="annual-card repayment"><span>年度支出</span><strong id="annual-expense">¥0.00</strong><small id="annual-expense-note">不含储蓄</small></article>
+          <article class="annual-card balance" id="annual-balance-card"><span>年度结余</span><strong id="annual-balance">¥0.00</strong><small>收入减支出（不含储蓄）</small></article>
+        </div>
+      </section>
+
       <section class="panel trend-panel" id="trend-overview" aria-labelledby="trend-title">
         <div class="panel-heading trend-heading">
           <div><div class="eyebrow">TWELVE-MONTH OVERVIEW</div><h2 id="trend-title">近 12 个月趋势总览</h2><p>不用先选分类：组合图看每月收入、支出与结余，下面一次展示每个分类的走势；轻点小图可看具体月份。</p></div>
           <div class="trend-toolbar"><span class="trend-range" id="trend-range"></span><div class="trend-type-control" id="trend-type" role="group" aria-label="分类小图类型"><button type="button" data-trend-chart="bar" aria-pressed="true">柱状</button><button type="button" data-trend-chart="line" aria-pressed="false">折线</button></div></div>
         </div>
         <div class="trend-total-block">
-          <div class="trend-subheading"><h3>每月合计与结余</h3><div class="trend-legend"><span><i class="income"></i>收入合计</span><span><i class="repayment"></i>支出合计</span><span><i class="savings"></i>其中储蓄</span><span><i class="balance-line"></i>结余</span></div></div>
+          <div class="trend-subheading"><h3>每月合计与结余</h3><div class="trend-legend"><span><i class="income"></i>收入合计</span><span><i class="repayment"></i>支出合计</span><span><i class="savings"></i>储蓄</span><span><i class="balance-line"></i>结余</span></div></div>
           <div class="trend-total-chart" id="trend-total-chart"></div>
           <p class="trend-total-reading" id="trend-total-reading" aria-live="polite" aria-atomic="true"></p>
         </div>
@@ -109,7 +122,7 @@
         <div id="detail-list" class="detail-list"></div>
       </section>
 
-      <p class="ledger-note"><strong>记账口径</strong>　收入按实际到账金额填写；每个支出分类填写当月支出金额，标记为储蓄的支出不参与结余扣减。没有录入和录入 0 元会分开显示；上期没有数据时显示“暂无可比数据”，上期为 0 且本期大于 0 时显示“新增”，不计算无限大的百分比。</p>
+      <p class="ledger-note"><strong>记账口径</strong>　收入按实际到账金额填写；每个支出分类填写当月支出金额，标记为储蓄的支出计入当月支出；年度结余按不含储蓄的支出计算。没有录入和录入 0 元会分开显示；上期没有数据时显示“暂无可比数据”，上期为 0 且本期大于 0 时显示“新增”，不计算无限大的百分比。</p>
       <footer class="page-footer"><span>每一笔，都是生活留下的线索。</span><span>记账 <i>·</i> 看清来往，心里有数</span></footer>
     </main>
   </div>
@@ -124,7 +137,7 @@
         <div id="entry-rows" class="entry-rows"></div>
         <datalist id="entry-category-options"></datalist>
       </div>
-      <p class="entry-help">每行填写一个分类，支持两位小数；填 0 表示这个月已核实、金额为零。直接输入新名称，保存时会新增为该类型的分类。支出行的“是否储蓄”选择“是”时，该笔金额不扣减结余。</p>
+      <p class="entry-help">每行填写一个分类，支持两位小数；填 0 表示这个月已核实、金额为零。直接输入新名称，保存时会新增为该类型的分类。支出行的“是否储蓄”选择“是”时，该笔金额计入当月支出，年度结余中不计入支出扣除。</p>
       <div class="modal-actions"><button type="button" id="entry-delete" class="text-button danger" hidden>删除这笔记录</button><button class="primary-button" type="submit" id="entry-submit"><span id="entry-submit-label">保存记录</span> <svg><use href="#i-check"/></svg></button></div>
     </form>
   </dialog>
