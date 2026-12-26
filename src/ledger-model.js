@@ -40,7 +40,8 @@ export function validateLedgerEntry(value){
   if(!validId(value.categoryId,CATEGORY_ID_PATTERN))throw new Error("记录分类不正确");
   if(!Number.isSafeInteger(value.amountCents)||value.amountCents<0||value.amountCents>MAX_LEDGER_AMOUNT_CENTS)throw new Error("金额不正确");
   if(typeof value.deleted!=="boolean")throw new Error("记录删除标记不正确");
-  return {id:value.id,month:value.month,categoryId:value.categoryId,amountCents:value.amountCents,deleted:value.deleted,updatedAt:value.updatedAt,mutationId:value.mutationId};
+  if(value.isSavings!==undefined&&typeof value.isSavings!=="boolean")throw new Error("储蓄标记不正确");
+  return {id:value.id,month:value.month,categoryId:value.categoryId,amountCents:value.amountCents,isSavings:value.isSavings===true,deleted:value.deleted,updatedAt:value.updatedAt,mutationId:value.mutationId};
 }
 export function validateLedgerState(value){
   if(!value||value.version!==LEDGER_FORMAT_VERSION||!value.categories||typeof value.categories!=="object"||Array.isArray(value.categories)||!value.entries||typeof value.entries!=="object"||Array.isArray(value.entries))throw new Error("不是有效的记账备份");
@@ -89,10 +90,11 @@ export function deleteLedgerCategory(state,id,now=Date.now()){
 }
 export function ledgerEntryId(month,categoryId){return `entry_${month}_${categoryId}`;}
 export function entryFor(state,month,categoryId){const entry=state.entries[ledgerEntryId(month,categoryId)];return entry&&!entry.deleted&&entry.month===month&&entry.categoryId===categoryId?entry:null;}
-export function setLedgerEntry(state,{month,categoryId,amountCents},now=Date.now()){
+export function setLedgerEntry(state,{month,categoryId,amountCents,isSavings=false},now=Date.now()){
   if(!isLedgerMonth(month))throw new Error("月份格式不正确");
   const category=state.categories[categoryId];if(!category||category.deleted)throw new Error("请选择一个可用的分类");
-  const id=ledgerEntryId(month,categoryId),mutation=nextLedgerMutation(state,now),entry=validateLedgerEntry({id,month,categoryId,amountCents,deleted:false,...mutation});
+  const id=ledgerEntryId(month,categoryId),mutation=nextLedgerMutation(state,now),savings=category.kind==="repayment"&&isSavings===true;
+  const entry=validateLedgerEntry({id,month,categoryId,amountCents,isSavings:savings,deleted:false,...mutation});
   return {...state,entries:{...state.entries,[id]:entry}};
 }
 export function saveLedgerEntryBatch(state,{month,kind,rows},now=Date.now()){
@@ -105,7 +107,8 @@ export function saveLedgerEntryBatch(state,{month,kind,rows},now=Date.now()){
     if(!name)throw new Error(`第 ${rowNumber} 行请选择或输入分类`);
     if(name.length>24)throw new Error(`第 ${rowNumber} 行分类名称应为 1–24 个字符`);
     if(!Number.isSafeInteger(amountCents)||amountCents<0||amountCents>MAX_LEDGER_AMOUNT_CENTS)throw new Error(`第 ${rowNumber} 行金额不正确`);
-    plans.push({name,amountCents});
+    if(row?.isSavings!==undefined&&typeof row.isSavings!=="boolean")throw new Error(`第 ${rowNumber} 行储蓄标记不正确`);
+    plans.push({name,amountCents,isSavings:kind==="repayment"&&row?.isSavings===true});
   });
   let next=state;
   for(const plan of plans){
@@ -115,7 +118,7 @@ export function saveLedgerEntryBatch(state,{month,kind,rows},now=Date.now()){
       next=addLedgerCategory(next,{name:plan.name,kind},now);
       categoryId=Object.keys(next.categories).find(id=>!before.has(id));
     }
-    next=setLedgerEntry(next,{month,categoryId,amountCents:plan.amountCents},now);
+    next=setLedgerEntry(next,{month,categoryId,amountCents:plan.amountCents,isSavings:plan.isSavings},now);
   }
   return next;
 }
@@ -129,7 +132,9 @@ export function ledgerSummary(state,month){
   const categories=sortedCategories(state).map(category=>{const entry=entryFor(state,month,category.id);return {category,entry,amountCents:entry?entry.amountCents:null};});
   const income=categories.filter(item=>item.category.kind==="income"),repayment=categories.filter(item=>item.category.kind==="repayment");
   const incomeTotal=income.reduce((sum,item)=>sum+(item.amountCents??0),0),repaymentTotal=repayment.reduce((sum,item)=>sum+(item.amountCents??0),0);
-  return {month,categories,income,repayment,incomeTotal,repaymentTotal,balanceCents:incomeTotal-repaymentTotal,incomeRecorded:income.filter(item=>item.entry).length,repaymentRecorded:repayment.filter(item=>item.entry).length};
+  // 标记为储蓄的支出仍计入支出合计，但不参与结余扣减。
+  const savingsTotal=repayment.reduce((sum,item)=>sum+(item.entry?.isSavings?(item.amountCents??0):0),0),expenseTotal=repaymentTotal-savingsTotal;
+  return {month,categories,income,repayment,incomeTotal,repaymentTotal,savingsTotal,expenseTotal,balanceCents:incomeTotal-expenseTotal,incomeRecorded:income.filter(item=>item.entry).length,repaymentRecorded:repayment.filter(item=>item.entry).length};
 }
 export function compareLedgerAmounts(currentEntry,baseEntry){
   if(!currentEntry)return {status:"current-missing",currentCents:null,baseCents:baseEntry?.amountCents??null,deltaCents:null,percent:null};
@@ -146,14 +151,17 @@ export function categoryComparison(state,categoryId,month){
 }
 export function categoryHistory(state,categoryId,month,count=12){
   if(!isLedgerMonth(month))throw new Error("月份格式不正确");
-  return Array.from({length:count},(_,index)=>{const itemMonth=shiftLedgerMonth(month,index-(count-1)),entry=entryFor(state,itemMonth,categoryId);return {month:itemMonth,amountCents:entry?entry.amountCents:null};});
+  return Array.from({length:count},(_,index)=>{
+    const itemMonth=shiftLedgerMonth(month,index-(count-1)),entry=entryFor(state,itemMonth,categoryId),isSavings=entry?.isSavings===true;
+    return {month:itemMonth,amountCents:entry?entry.amountCents:null,savingsCents:entry?(isSavings?entry.amountCents:0):null,isSavings};
+  });
 }
 export function ledgerHistory(state,month,count=12){
   if(!isLedgerMonth(month))throw new Error("月份格式不正确");
   return Array.from({length:count},(_,index)=>{
     const itemMonth=shiftLedgerMonth(month,index-(count-1)),summary=ledgerSummary(state,itemMonth);
     const hasIncome=summary.incomeRecorded>0,hasRepayment=summary.repaymentRecorded>0;
-    return {month:itemMonth,incomeTotal:hasIncome?summary.incomeTotal:null,repaymentTotal:hasRepayment?summary.repaymentTotal:null,balanceCents:hasIncome||hasRepayment?summary.balanceCents:null,incomeRecorded:summary.incomeRecorded,repaymentRecorded:summary.repaymentRecorded};
+    return {month:itemMonth,incomeTotal:hasIncome?summary.incomeTotal:null,repaymentTotal:hasRepayment?summary.repaymentTotal:null,savingsTotal:hasRepayment?summary.savingsTotal:null,balanceCents:hasIncome||hasRepayment?summary.balanceCents:null,incomeRecorded:summary.incomeRecorded,repaymentRecorded:summary.repaymentRecorded};
   });
 }
 export function parseLedgerAmount(input){

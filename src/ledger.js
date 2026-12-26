@@ -8,8 +8,8 @@ import {deriveLedgerKey,synchronizeLedger} from "./ledger-cloud.js";
 
 const $=selector=>document.querySelector(selector);
 const $$=selector=>[...document.querySelectorAll(selector)];
-const KIND_LABEL={income:"收入分类",repayment:"还款应用"};
-const ENTRY_KIND_LABEL={income:"收入",repayment:"到期应还"};
+const KIND_LABEL={income:"收入分类",repayment:"支出分类"};
+const ENTRY_KIND_LABEL={income:"收入",repayment:"支出"};
 let state=emptyLedgerState(),connection=null,storageBlocked=false;
 try{state=loadLedgerState();}catch{storageBlocked=true;}
 try{const saved=loadLedgerCloud();if(saved&&LEDGER_KEY_PATTERN.test(saved.key))connection={apiUrl:normalizeApiUrl(saved.apiUrl),key:saved.key};}catch{connection=null;}
@@ -37,8 +37,8 @@ function render(){
   $("#summary-month-label").textContent=ledgerMonthLabel(selectedMonth);
   $("#income-total").textContent=money(summary.incomeTotal);$("#repayment-total").textContent=money(summary.repaymentTotal);$("#balance-total").textContent=money(summary.balanceCents);
   $("#income-note").textContent=`已录入 ${summary.incomeRecorded} / ${summary.income.length} 个分类`;
-  $("#repayment-note").textContent=`已录入 ${summary.repaymentRecorded} / ${summary.repayment.length} 个应用`;
-  $("#balance-note").textContent=summary.categories.length?"收入减去到期应还":"先添加分类，再记第一笔";
+  $("#repayment-note").textContent=`已录入 ${summary.repaymentRecorded} / ${summary.repayment.length} 个分类${summary.savingsTotal>0?` · 其中储蓄 ${money(summary.savingsTotal)}`:""}`;
+  $("#balance-note").textContent=summary.categories.length?(summary.savingsTotal>0?"收入减去支出（储蓄不扣减）":"收入减去支出"):"先添加分类，再记第一笔";
   const balanceCard=$("#balance-card");balanceCard.dataset.state=summary.balanceCents<0?"negative":summary.balanceCents>0?"positive":"";
   renderSummary(summary);renderCompare();renderTrends();renderDetail(summary);renderCategoryList();renderCloud();
 }
@@ -51,7 +51,7 @@ function renderSummaryGroup(kind,title,items,total){
   const group=el("div",`summary-group ${kind}-group`),heading=el("div","group-heading"),titleWrap=el("div");
   titleWrap.append(el("span",`group-dot ${kind}`),el("h3","",title));heading.append(titleWrap,el("span","group-total",money(total)));group.append(heading);
   if(!items.length){
-    group.append(emptyState(kind==="income"?"还没有收入分类。":"还没有到期应还应用。",{actionLabel:"添加分类",attributes:{"data-open-categories":"","data-kind":kind}}));
+    group.append(emptyState(kind==="income"?"还没有收入分类。":"还没有支出分类。",{actionLabel:"添加分类",attributes:{"data-open-categories":"","data-kind":kind}}));
     return group;
   }
   const list=el("div","summary-list");
@@ -59,7 +59,8 @@ function renderSummaryGroup(kind,title,items,total){
     const row=el("button","summary-row");row.type="button";row.dataset.openEntry="";row.dataset.kind=kind;row.dataset.categoryId=category.id;
     const main=el("span","row-main");main.append(el("strong","",category.name));
     const share=entry&&total>0?Math.round(amountCents/total*100):0;
-    main.append(el("small","",entry?(total>0?`已录入 · 占该组 ${share}%`:"已录入 · 本月合计为 0"):"本月未录入"));
+    const savings=kind==="repayment"&&entry?.isSavings;
+    main.append(el("small","",entry?(savings?(total>0?`已录入 · 储蓄（不扣减支出） · 占该组 ${share}%`:"已录入 · 储蓄（不扣减支出）"):(total>0?`已录入 · 占该组 ${share}%`:"已录入 · 本月合计为 0")):"本月未录入"));
     const valueWrap=el("span",`row-value${entry?"":" missing"}`);valueWrap.append(el("strong","",entry?money(amountCents):"未录入"));
     if(entry){const bar=el("i","row-bar"),fill=document.createElement("b");fill.style.width=`${share}%`;bar.append(fill);valueWrap.append(bar);}
     row.append(main,valueWrap);list.append(row);
@@ -69,19 +70,19 @@ function renderSummaryGroup(kind,title,items,total){
 function renderSummary(summary){
   const container=$("#summary-groups");container.replaceChildren();
   container.append(renderSummaryGroup("income","收入分类",summary.income,summary.incomeTotal));
-  container.append(renderSummaryGroup("repayment","到期应还应用",summary.repayment,summary.repaymentTotal));
+  container.append(renderSummaryGroup("repayment","支出分类",summary.repayment,summary.repaymentTotal));
 }
 const trimmedCategoryText=value=>String(value??"").trim();
 function existingEntryCategory(kind,name){const normalized=trimmedCategoryText(name);return normalized?sortedCategories(state,kind).find(category=>category.name===normalized)||null:null;}
-function newEntryDraft(fields={}){return {key:`entry_row_${++entryRowSequence}`,categoryText:"",amountText:"",originalEntryId:null,...fields};}
+function newEntryDraft(fields={}){return {key:`entry_row_${++entryRowSequence}`,categoryText:"",amountText:"",isSavings:false,originalEntryId:null,...fields};}
 function ensureEntryDraft(kind){if(!entryDrafts[kind]?.length)entryDrafts[kind]=[newEntryDraft()];return entryDrafts[kind];}
 function resetEntryDrafts(){entryDrafts={income:[],repayment:[]};entryDeleteId=null;}
 function renderEntryKindTabs(){$$("#entry-kind-tabs [data-kind]").forEach(button=>button.setAttribute("aria-pressed",String(button.dataset.kind===entryKind)));}
 function renderEntryCategoryOptions(){
   const options=$("#entry-category-options");options.replaceChildren();
+  // 下拉只展示分类名称，不附带本月已填金额。
   for(const category of sortedCategories(state,entryKind)){
-    const entry=entryFor(state,selectedMonth,category.id),option=document.createElement("option");option.value=category.name;
-    if(entry)option.label=`本月 ${money(entry.amountCents)}`;options.append(option);
+    const option=document.createElement("option");option.value=category.name;options.append(option);
   }
 }
 function setEntryKind(kind){
@@ -89,11 +90,11 @@ function setEntryKind(kind){
   renderEntryKindTabs();ensureEntryDraft(entryKind);renderEntryRows();
 }
 function entryRowHint(draft){
-  const name=trimmedCategoryText(draft.categoryText),kindText=entryKind==="income"?"收入":"到期应还";
+  const name=trimmedCategoryText(draft.categoryText),kindText=entryKind==="income"?"收入":"支出";
   if(!name)return {text:"选择已有分类，或直接输入新分类名称",tone:""};
-  const category=existingEntryCategory(entryKind,name);
-  if(category)return {text:"已有分类，保存时会更新该分类本月金额",tone:"existing"};
-  return {text:`将新增${kindText}分类“${name}”`,tone:"new"};
+  const category=existingEntryCategory(entryKind,name),savingsNote=entryKind==="repayment"&&draft.isSavings?"，标记为储蓄（不扣减支出）":"";
+  if(category)return {text:`已有分类，保存时会更新该分类本月金额${savingsNote}`,tone:"existing"};
+  return {text:`将新增${kindText}分类“${name}”${savingsNote}`,tone:"new"};
 }
 function refreshEntryHints(){
   for(const row of $$("#entry-rows [data-entry-row]")){
@@ -114,6 +115,7 @@ function markEntryRowError(row,field,message){
 }
 function renderEntryRows(){
   const container=$("#entry-rows"),drafts=entryDrafts[entryKind];container.replaceChildren();renderEntryCategoryOptions();
+  const batch=$(".entry-batch");if(batch)batch.dataset.kind=entryKind;
   drafts.forEach((draft,index)=>{
     const row=el("div","entry-row");row.dataset.entryRow=draft.key;
     const heading=el("div","entry-row-heading"),removeText=el("button","entry-row-remove-text","移除");heading.append(el("span","entry-row-title",`第 ${index+1} 笔`),removeText);
@@ -130,12 +132,21 @@ function renderEntryRows(){
     amountInput.type="text";amountInput.inputMode="decimal";amountInput.autocomplete="off";amountInput.placeholder="0.00";amountInput.value=draft.amountText;
     amountInput.dataset.entryAmount="";amountInput.setAttribute("aria-label",`第 ${index+1} 笔金额（元）`);amountInput.required=true;
 
+    let savingsField=null;
+    if(entryKind==="repayment"){
+      savingsField=el("label","entry-field entry-savings-field");
+      const savingsLabel=el("span","entry-field-label","是否储蓄"),toggle=el("span","entry-savings-toggle"),checkbox=document.createElement("input"),track=el("span","entry-savings-track"),text=el("span","entry-savings-text",draft.isSavings?"是":"否");
+      savingsLabel.setAttribute("aria-hidden","true");checkbox.type="checkbox";checkbox.className="entry-savings-input";checkbox.dataset.entrySavings="";checkbox.checked=Boolean(draft.isSavings);
+      checkbox.setAttribute("role","switch");checkbox.setAttribute("aria-label",`第 ${index+1} 笔是否储蓄（是则不扣减支出）`);checkbox.title="选择“是”表示这笔是储蓄，不扣减支出";
+      track.setAttribute("aria-hidden","true");toggle.append(checkbox,track,text);savingsField.append(savingsLabel,toggle);
+    }
+
     const hint=el("small","entry-row-hint");hint.dataset.entryHint="";
     const actions=el("div","entry-row-actions"),add=el("button","entry-icon-button entry-add-row","+"),remove=el("button","entry-icon-button entry-remove-row","×");
     add.type=remove.type="button";add.dataset.addEntryRow="";remove.dataset.removeEntryRow="";remove.disabled=drafts.length<=1;
     add.title="在下面再加一行";add.setAttribute("aria-label",`在第 ${index+1} 笔后添加一行`);remove.title="移除这一行";remove.setAttribute("aria-label",`移除第 ${index+1} 笔`);
     const addLabel=el("span","entry-add-label","再加一笔");add.append(addLabel);actions.append(add,remove);
-    row.append(heading,categoryField,amountField,hint,actions);container.append(row);
+    row.append(heading,categoryField,amountField,...(savingsField?[savingsField]:[]),hint,actions);container.append(row);
   });
   refreshEntryHints();syncEntryDeleteButton();
 }
@@ -149,7 +160,7 @@ function openEntry({kind=null,categoryId=null,id=null}={}){
     const category=state.categories[categoryId];
     if(category&&!category.deleted){
       const draft=entryDrafts[entryKind][0],amountText=entry?formatLedgerCents(entry.amountCents):"";
-      draft.categoryText=category.name;draft.amountText=amountText;draft.originalEntryId=entry?.id||null;
+      draft.categoryText=category.name;draft.amountText=amountText;draft.isSavings=entry?.isSavings===true;draft.originalEntryId=entry?.id||null;
       if(entry)entryDeleteId=entry.id;
     }
   }
@@ -172,13 +183,13 @@ function showHistoryBar(bar){
   const chart=$("#history-chart");chart.querySelectorAll(".history-bar.active").forEach(node=>node.classList.remove("active"));bar.classList.add("active");$("#history-reading").textContent=bar.getAttribute("aria-label");
 }
 function renderHistory(history,kind){
-  const chart=$("#history-chart");chart.replaceChildren();chart.setAttribute("aria-label",`${kind==="income"?"收入":"到期应还"}分类近 12 个月金额`);
+  const chart=$("#history-chart");chart.replaceChildren();chart.setAttribute("aria-label",`${kind==="income"?"收入":"支出"}分类近 12 个月金额`);
   if(!history.length){chart.append(emptyState("暂无历史数据"));$("#history-reading").textContent="";return;}
   const max=Math.max(0,...history.map(item=>item.amountCents??0));
   for(const item of history){
     const missing=item.amountCents===null,bar=el("div",`history-bar ${kind}${missing?" missing":""}${item===history[history.length-1]?" active":""}`);
     bar.tabIndex=0;bar.dataset.historyMonth=item.month;bar.dataset.historyAmount=missing?"":String(item.amountCents);
-    const reading=`${ledgerMonthLabel(item.month)}${kind==="income"?"收入":"应还"} · ${missing?"未录入":money(item.amountCents)}`;bar.setAttribute("aria-label",reading);bar.title=reading;
+    const reading=`${ledgerMonthLabel(item.month)}${kind==="income"?"收入":"支出"} · ${missing?"未录入":money(item.amountCents)}${item.isSavings?"（储蓄，不扣减支出）":""}`;bar.setAttribute("aria-label",reading);bar.title=reading;
     bar.append(el("span","bar-value",missing?"—":shortMoney(item.amountCents)));
     const track=el("div","bar-track"),fill=document.createElement("i");fill.style.height=missing?"3px":`${max?Math.max(4,Math.round(item.amountCents/max*100)):4}%`;track.append(fill);bar.append(track,el("small","",`${Number(item.month.slice(5))}月`));
     bar.addEventListener("mouseenter",()=>showHistoryBar(bar));bar.addEventListener("focus",()=>showHistoryBar(bar));bar.addEventListener("click",()=>showHistoryBar(bar));
@@ -198,7 +209,7 @@ function renderCompare(){
   select.replaceChildren();
   if(!all.length){const option=new Option("请先添加分类","");option.disabled=true;option.selected=true;select.append(option);select.disabled=true;renderNoCompare();return;}
   select.disabled=false;
-  for(const [label,items] of [["收入分类",income],["到期应还应用",repayment]]){if(!items.length)continue;const group=document.createElement("optgroup");group.label=label;for(const category of items)group.append(new Option(category.name,category.id));select.append(group);}
+  for(const [label,items] of [["收入分类",income],["支出分类",repayment]]){if(!items.length)continue;const group=document.createElement("optgroup");group.label=label;for(const category of items)group.append(new Option(category.name,category.id));select.append(group);}
   select.value=compareCategoryId;
   let comparison;try{comparison=categoryComparison(state,compareCategoryId,selectedMonth);}catch{compareCategoryId=all[0].id;comparison=categoryComparison(state,compareCategoryId,selectedMonth);}
   const category=comparison.category,current=comparison.current;
@@ -219,10 +230,11 @@ function updateTrendSelection(){
 function renderDetail(summary){
   const list=$("#detail-list");list.replaceChildren();
   const recorded=summary.categories.filter(item=>item.entry).sort((a,b)=>(a.category.kind==="income"?0:1)-(b.category.kind==="income"?0:1));
-  if(!recorded.length){list.append(emptyState("这个月还没有记账记录。点“记一笔”，先写入第一条收入或到期应还。",{actionLabel:"记第一笔",attributes:{"data-open-entry":""}}));return;}
+  if(!recorded.length){list.append(emptyState("这个月还没有记账记录。点“记一笔”，先写入第一条收入或支出。",{actionLabel:"记第一笔",attributes:{"data-open-entry":""}}));return;}
   for(const {category,entry,amountCents} of recorded){
     const row=el("div","detail-row"),kind=el("span",`detail-kind ${category.kind}`,ENTRY_KIND_LABEL[category.kind]);
-    const main=el("div","detail-main");main.append(el("strong","",category.name),el("small","",ledgerMonthLabel(selectedMonth)));
+    const main=el("div","detail-main"),savings=category.kind==="repayment"&&entry.isSavings;
+    main.append(el("strong","",category.name),el("small","",`${ledgerMonthLabel(selectedMonth)}${savings?" · 储蓄（不扣减支出）":""}`));
     const amount=el("strong","detail-amount",money(amountCents));
     const actions=el("div","detail-actions"),edit=el("button","","修改"),remove=el("button","danger","删除");edit.type=remove.type="button";edit.dataset.openEntry="";edit.dataset.kind=category.kind;edit.dataset.categoryId=category.id;remove.dataset.deleteEntry=entry.id;edit.setAttribute("aria-label",`修改${category.name}本月金额`);remove.setAttribute("aria-label",`删除${category.name}本月记录`);actions.append(edit,remove);
     row.append(kind,main,amount,actions);list.append(row);
@@ -230,7 +242,7 @@ function renderDetail(summary){
 }
 function renderCategoryList(){
   const list=$("#category-list"),categories=sortedCategories(state);$("#category-count").textContent=`${categories.length} 个分类`;list.replaceChildren();
-  if(!categories.length){list.append(emptyState("还没有分类，在上方添加一个收入分类或还款应用。"));return;}
+  if(!categories.length){list.append(emptyState("还没有分类，在上方添加一个收入分类或支出分类。"));return;}
   for(const category of categories){
     const used=Object.values(state.entries).some(entry=>!entry.deleted&&entry.categoryId===category.id),row=el("div","category-row"),tag=el("span",`kind-tag ${category.kind}`,KIND_LABEL[category.kind]),name=el("strong","",category.name),actions=el("div","category-actions"),edit=el("button","","改名"),remove=el("button","danger","删除");
     edit.type=remove.type="button";edit.dataset.editCategory=category.id;remove.dataset.deleteCategory=category.id;remove.disabled=used;remove.title=used?"已有记账记录，可以改名后继续使用":"删除这个分类";actions.append(edit,remove);row.append(tag,name,actions);list.append(row);
@@ -322,6 +334,13 @@ $("#entry-rows").addEventListener("input",event=>{
   }else return;
   clearEntryRowError(rowNode);refreshEntryHints();
 });
+$("#entry-rows").addEventListener("change",event=>{
+  if(!event.target.matches("[data-entry-savings]"))return;
+  const rowNode=event.target.closest("[data-entry-row]"),draft=entryDrafts[entryKind].find(item=>item.key===rowNode?.dataset.entryRow);if(!draft)return;
+  draft.isSavings=event.target.checked;
+  const text=rowNode.querySelector(".entry-savings-text");if(text)text.textContent=draft.isSavings?"是":"否";
+  refreshEntryHints();
+});
 $("#entry-form").addEventListener("submit",event=>{
   event.preventDefault();
   const drafts=entryDrafts[entryKind],rows=[];let firstInvalid=null;
@@ -333,7 +352,7 @@ $("#entry-form").addEventListener("submit",event=>{
     if(!name){fail("category","请选择已有分类或输入新分类名称");return;}
     if(name.length>24){fail("category","分类名称应为 1–24 个字符");return;}
     let amountCents;try{amountCents=parseLedgerAmount(amountText);}catch(error){fail("amount",!amountText?"请输入金额":error.message);return;}
-    rows.push({name,amountCents});
+    rows.push({name,amountCents,isSavings:entryKind==="repayment"&&draft.isSavings===true});
   });
   if(firstInvalid){
     toast(`第 ${firstInvalid.index+1} 笔：${firstInvalid.message}`,true);

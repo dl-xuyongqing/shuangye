@@ -125,7 +125,7 @@ test("近 12 个月合计趋势区分未录入与显式零元并覆盖跨年月�
   s=setLedgerEntry(s,{month:"2026-02",categoryId:byName["花呗"],amountCents:250000},2004);
   const history=ledgerHistory(s,"2026-02");
   assert.equal(history.length,12);assert.equal(history[0].month,"2025-03");assert.equal(history.at(-1).month,"2026-02");
-  assert.deepEqual(history[0],{month:"2025-03",incomeTotal:null,repaymentTotal:null,balanceCents:null,incomeRecorded:0,repaymentRecorded:0});
+  assert.deepEqual(history[0],{month:"2025-03",incomeTotal:null,repaymentTotal:null,savingsTotal:null,balanceCents:null,incomeRecorded:0,repaymentRecorded:0});
   assert.equal(history[9].month,"2025-12");assert.equal(history[9].incomeTotal,500000);assert.equal(history[9].repaymentTotal,100000);assert.equal(history[9].balanceCents,400000);
   assert.equal(history[10].month,"2026-01");assert.equal(history[10].incomeTotal,0);assert.equal(history[10].repaymentTotal,null);assert.equal(history[10].balanceCents,0);assert.equal(history[10].incomeRecorded,1);assert.equal(history[10].repaymentRecorded,0);
   assert.equal(history[11].incomeTotal,600000);assert.equal(history[11].repaymentTotal,250000);assert.equal(history[11].balanceCents,350000);
@@ -136,6 +136,26 @@ test("趋势图坐标轴兼容负结余和全零金额",()=>{
   assert.ok(mixed.min<=-350000&&mixed.max>=600000);assert.ok(mixed.ticks.includes(0));assert.ok(mixed.ticks.length>=4);
   assert.equal(mixed.ticks.every((value,index,all)=>index===0||value>all[index-1]),true);
   const zero=createTrendScale([0,0,0],4);assert.equal(zero.min,0);assert.ok(zero.max>0);assert.ok(zero.ticks.includes(0));
+});
+test("标记为储蓄的支出计入支出合计但不扣减结余，并进入趋势统计",()=>{
+  let s=emptyLedgerState();
+  s=addLedgerCategory(s,{name:"工资",kind:"income"},1000);s=addLedgerCategory(s,{name:"花呗",kind:"repayment"},1001);s=addLedgerCategory(s,{name:"定期存款",kind:"repayment"},1002);
+  const byName=Object.fromEntries(Object.values(s.categories).map(c=>[c.name,c.id]));
+  s=setLedgerEntry(s,{month:"2026-12",categoryId:byName["工资"],amountCents:1000000},2000);
+  s=setLedgerEntry(s,{month:"2026-12",categoryId:byName["花呗"],amountCents:35000},2001);
+  s=setLedgerEntry(s,{month:"2026-12",categoryId:byName["定期存款"],amountCents:200000,isSavings:true},2002);
+  const summary=ledgerSummary(s,"2026-12");
+  assert.equal(summary.repaymentTotal,235000);assert.equal(summary.savingsTotal,200000);assert.equal(summary.expenseTotal,35000);assert.equal(summary.balanceCents,965000);
+  const incomeSavings=setLedgerEntry(s,{month:"2026-12",categoryId:byName["工资"],amountCents:1000000,isSavings:true},2003);
+  assert.equal(entryFor(incomeSavings,"2026-12",byName["工资"]).isSavings,false,"收入分类不会标记为储蓄");
+  const history=ledgerHistory(s,"2026-12");
+  assert.equal(history.at(-1).repaymentTotal,235000);assert.equal(history.at(-1).savingsTotal,200000);assert.equal(history.at(-1).balanceCents,965000);
+  const catHistory=categoryHistory(s,byName["定期存款"],"2026-12");
+  assert.equal(catHistory.at(-1).amountCents,200000);assert.equal(catHistory.at(-1).savingsCents,200000);assert.equal(catHistory.at(-1).isSavings,true);
+  const legacy=structuredClone(s);delete legacy.entries[Object.keys(legacy.entries).find(id=>legacy.entries[id].categoryId===byName["定期存款"])].isSavings;
+  assert.equal(validateLedgerState(legacy).entries[Object.keys(legacy.entries).find(id=>legacy.entries[id].categoryId===byName["定期存款"])].isSavings,false);
+  const batch=saveLedgerEntryBatch(emptyLedgerState(),{month:"2026-12",kind:"repayment",rows:[{name:"定期存款",amountCents:50000,isSavings:true},{name:"花呗",amountCents:30000}]},3000);
+  assert.equal(ledgerSummary(batch,"2026-12").savingsTotal,50000);assert.equal(ledgerSummary(batch,"2026-12").balanceCents,-30000);
 });
 test("同步合并按修改时间收敛，删除和改名不会被旧设备复活",()=>{
   let base=emptyLedgerState();base=addLedgerCategory(base,{name:"工资",kind:"income"},1000);const id=Object.keys(base.categories)[0];

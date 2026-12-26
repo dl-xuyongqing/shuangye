@@ -7,7 +7,7 @@ import {emptyState,setRecord,editRecord,deleteRecord,validateState,recordsForDay
 import {emptyLedgerState,addLedgerCategory,setLedgerEntry,deleteLedgerEntry,entryFor,ledgerSummary,mergeLedgerStates} from "../src/ledger-model.js";
 import {deriveLedgerKey} from "../src/ledger-cloud.js";
 class D1 {
-  constructor(){this.db=new DatabaseSync(":memory:");for(const file of ["0001_initial.sql","0002_multiple_records.sql","0003_restrained_records.sql","0004_ledger.sql"])this.db.exec(readFileSync(new URL(`../worker/migrations/${file}`,import.meta.url),"utf8"));}
+  constructor(){this.db=new DatabaseSync(":memory:");for(const file of ["0001_initial.sql","0002_multiple_records.sql","0003_restrained_records.sql","0004_ledger.sql","0005_ledger_savings.sql"])this.db.exec(readFileSync(new URL(`../worker/migrations/${file}`,import.meta.url),"utf8"));}
   prepare(sql){const db=this.db;return {bind(...params){return {async all(){return {results:db.prepare(sql).all(...params)};},async first(){return db.prepare(sql).get(...params)||null;},query(){return {results:db.prepare(sql).all(...params)};}};}};}
   async batch(queries){this.db.exec("BEGIN");try{const result=queries.map(q=>q.query());this.db.exec("COMMIT");return result;}catch(error){this.db.exec("ROLLBACK");throw error;}}
 }
@@ -120,7 +120,8 @@ test("记账使用派生凭证与独立数据表，和撸了么共用原始密�
   remote=await (await call("/api/ledger/sync",ledger,derived)).json();assert.equal(entryFor(remote,"2026-12",categoryId),null);
 });
 test("记账接口拒绝不合法数据和超前时间",async()=>{
-  const {call,key}=setup(),derived=await deriveLedgerKey(key),now=Date.now();let s=addLedgerCategory(emptyLedgerState(),{name:"花呗",kind:"repayment"},now);const id=Object.keys(s.categories)[0];s=setLedgerEntry(s,{month:"2026-12",categoryId:id,amountCents:100},now);
+  const {call,key}=setup(),derived=await deriveLedgerKey(key),now=Date.now();let s=addLedgerCategory(emptyLedgerState(),{name:"花呗",kind:"repayment"},now);const id=Object.keys(s.categories)[0];s=setLedgerEntry(s,{month:"2026-12",categoryId:id,amountCents:100,isSavings:true},now);
+  const saved=await (await call("/api/ledger/sync",s,derived)).json();assert.equal(saved.entries[Object.keys(saved.entries)[0]].isSavings,true);assert.equal(ledgerSummary(saved,"2026-12").savingsTotal,100);
   const bad=structuredClone(s);bad.entries[Object.keys(bad.entries)[0]].amountCents=-5;assert.equal((await call("/api/ledger/sync",bad,derived)).status,400);
   let future=structuredClone(s);future.entries[Object.keys(future.entries)[0]].updatedAt=Date.now()+600000;assert.equal((await call("/api/ledger/sync",future,derived)).status,400);
   assert.equal((await call("/api/ledger/unknown",null,derived)).status,404);

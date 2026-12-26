@@ -1,7 +1,7 @@
 import {ledgerHistory,categoryHistory,sortedCategories,ledgerMonthLabel,formatLedgerCents} from "./ledger-model.js";
 
 const SVG_NS="http://www.w3.org/2000/svg";
-const KIND_SHORT={income:"收入",repayment:"应还"};
+const KIND_SHORT={income:"收入",repayment:"支出"};
 
 function money(cents){return cents<0?`-¥${formatLedgerCents(-cents)}`:`¥${formatLedgerCents(cents)}`;}
 function axisMoney(cents){
@@ -40,13 +40,14 @@ function emptyBox(text,{action=false}={}){
   return box;
 }
 function totalReading(item){
-  return `${ledgerMonthLabel(item.month)} · 收入 ${item.incomeTotal===null?"未录入":money(item.incomeTotal)} · 到期应还 ${item.repaymentTotal===null?"未录入":money(item.repaymentTotal)} · 结余 ${item.balanceCents===null?"未录入":money(item.balanceCents)}`;
+  const savings=item.savingsTotal>0?`（其中储蓄 ${money(item.savingsTotal)}）`:"";
+  return `${ledgerMonthLabel(item.month)} · 收入 ${item.incomeTotal===null?"未录入":money(item.incomeTotal)} · 支出 ${item.repaymentTotal===null?"未录入":`${money(item.repaymentTotal)}${savings}`} · 结余 ${item.balanceCents===null?"未录入":money(item.balanceCents)}`;
 }
 function categoryReading(item){
-  return `${ledgerMonthLabel(item.month)} · ${item.amountCents===null?"未录入":money(item.amountCents)}`;
+  return `${ledgerMonthLabel(item.month)} · ${item.amountCents===null?"未录入":`${money(item.amountCents)}${item.isSavings?"（储蓄，不扣减支出）":""}`}`;
 }
 
-// 合计组合图：每月收入、应还分组柱状，叠加结余折线；透明度较低的区域提供整月悬停/轻点读数。
+// 合计组合图：每月收入、支出（含储蓄分段）分组柱状，叠加结余折线；透明度较低的区域提供整月悬停/轻点读数。
 function renderTotalChart(container,reading,history){
   const measured=Math.round(container.clientWidth)||760,width=Math.max(1,measured),compact=width<480;
   const height=compact?236:296,left=compact?38:54,right=compact?8:18,top=compact?20:24,bottom=compact?32:38;
@@ -56,17 +57,30 @@ function renderTotalChart(container,reading,history){
   const scale=createTrendScale(values,compact?3:4),y=value=>top+plotHeight-(value-scale.min)/(scale.max-scale.min)*plotHeight,zeroLine=y(0);
   const barWidth=Math.max(2.5,Math.min(15,step*.26)),barGap=Math.max(1.5,Math.min(3,step*.05));
   const monthX=index=>left+step*(index+.5);
-  let markup=`<svg xmlns="${SVG_NS}" class="trend-total-svg" viewBox="0 0 ${width} ${height}" width="${width}" height="${height}" role="img" aria-label="近 12 个月每月收入合计、到期应还合计与结余的组合图">`;
+  let markup=`<svg xmlns="${SVG_NS}" class="trend-total-svg" viewBox="0 0 ${width} ${height}" width="${width}" height="${height}" role="img" aria-label="近 12 个月每月收入合计、支出合计（含储蓄）与结余的组合图">`;
   for(const tick of scale.ticks){
     const tickY=y(tick).toFixed(1);
     markup+=`<line x1="${left}" y1="${tickY}" x2="${width-right}" y2="${tickY}" class="trend-gridline${Math.abs(tick)<1e-9?" zero":""}"/><text x="${left-7}" y="${(Number(tickY)+3.5).toFixed(1)}" text-anchor="end" class="trend-axis-label">${axisMoney(tick)}</text>`;
   }
   history.forEach((item,index)=>{
     const center=monthX(index);
-    for(const series of [{key:"incomeTotal",className:"income",offset:-barGap/2-barWidth/2},{key:"repaymentTotal",className:"repayment",offset:barGap/2+barWidth/2}]){
-      const amount=item[series.key];if(amount===null)continue;
-      const barHeight=amount===0?2:Math.max(3,zeroLine-y(amount)),barY=zeroLine-barHeight;
-      markup+=`<rect x="${(center+series.offset-barWidth/2).toFixed(1)}" y="${barY.toFixed(1)}" width="${barWidth.toFixed(1)}" height="${barHeight.toFixed(1)}" rx="${Math.min(3,barWidth/2).toFixed(1)}" class="trend-bar-${series.className}${amount===0?" trend-bar-zero":""}"/>`;
+    const income=item.incomeTotal;
+    if(income!==null){
+      const barHeight=income===0?2:Math.max(3,zeroLine-y(income)),barY=zeroLine-barHeight;
+      markup+=`<rect x="${(center-barGap/2-barWidth).toFixed(1)}" y="${barY.toFixed(1)}" width="${barWidth.toFixed(1)}" height="${barHeight.toFixed(1)}" rx="${Math.min(3,barWidth/2).toFixed(1)}" class="trend-bar-income${income===0?" trend-bar-zero":""}"/>`;
+    }
+    const total=item.repaymentTotal;
+    if(total===null)return;
+    const x=(center+barGap/2).toFixed(1),savings=item.savingsTotal??0,expense=total-savings;
+    if(total===0){
+      markup+=`<rect x="${x}" y="${(zeroLine-2).toFixed(1)}" width="${barWidth.toFixed(1)}" height="2" rx="${Math.min(3,barWidth/2).toFixed(1)}" class="trend-bar-repayment trend-bar-zero"/>`;
+      return;
+    }
+    const totalHeight=Math.max(3,zeroLine-y(total)),expenseHeight=expense<=0?0:Math.max(2,zeroLine-y(expense));
+    if(expenseHeight>0)markup+=`<rect x="${x}" y="${(zeroLine-expenseHeight).toFixed(1)}" width="${barWidth.toFixed(1)}" height="${expenseHeight.toFixed(1)}" rx="${Math.min(3,barWidth/2).toFixed(1)}" class="trend-bar-repayment"/>`;
+    if(savings>0){
+      const savingsHeight=Math.max(2,totalHeight-expenseHeight),radius=expenseHeight>0?Math.min(3,barWidth/2):Math.min(3,barWidth/2);
+      markup+=`<rect x="${x}" y="${(zeroLine-totalHeight).toFixed(1)}" width="${barWidth.toFixed(1)}" height="${savingsHeight.toFixed(1)}" rx="${radius.toFixed(1)}" class="trend-bar-savings"/>`;
     }
   });
   let current="",segments=[];
@@ -99,13 +113,18 @@ function renderMiniChart(history,kind,type){
   const monthX=index=>left+slot*(index+.5);
   let markup=`<svg xmlns="${SVG_NS}" viewBox="0 0 ${width} ${height}" aria-hidden="true" focusable="false"><line x1="${left}" y1="${baseline}" x2="${width-right}" y2="${baseline}" class="trend-mini-baseline"/>`;
   if(type==="line"){
-    let current="",paths=[];
+    let current="",paths=[],savingsCurrent="",savingsSegments=[];
     history.forEach((item,index)=>{
-      if(item.amountCents===null){if(current){paths.push(current);current="";}return;}
-      current+=`${current?"L":"M"}${monthX(index).toFixed(1)} ${(baseline-item.amountCents/max*plotHeight).toFixed(1)}`;
+      if(item.amountCents===null){if(current){paths.push(current);current="";}if(savingsCurrent){savingsSegments.push(savingsCurrent);savingsCurrent="";}return;}
+      const x=monthX(index).toFixed(1);
+      current+=`${current?"L":"M"}${x} ${(baseline-item.amountCents/max*plotHeight).toFixed(1)}`;
+      if(kind==="repayment"&&item.savingsCents>0){const y=(baseline-item.savingsCents/max*plotHeight).toFixed(1);savingsCurrent+=`${savingsCurrent?"L":"M"}${x} ${y}`;}
+      else if(savingsCurrent){savingsSegments.push(savingsCurrent);savingsCurrent="";}
     });
     if(current)paths.push(current);
+    if(savingsCurrent)savingsSegments.push(savingsCurrent);
     markup+=paths.map(d=>`<path d="${d}" class="trend-mini-line ${kind}"/>`).join("");
+    markup+=savingsSegments.map(d=>`<path d="${d}" class="trend-mini-line savings"/>`).join("");
     history.forEach((item,index)=>{if(item.amountCents!==null)markup+=`<circle cx="${monthX(index).toFixed(1)}" cy="${(baseline-item.amountCents/max*plotHeight).toFixed(1)}" r="2.5" class="trend-mini-point ${kind}"/>`;});
     history.forEach((item,index)=>{if(item.amountCents===null)markup+=`<line x1="${(monthX(index)-2.5).toFixed(1)}" y1="${baseline}" x2="${(monthX(index)+2.5).toFixed(1)}" y2="${baseline}" class="trend-mini-missing"/>`;});
   }else{
@@ -114,7 +133,10 @@ function renderMiniChart(history,kind,type){
       const center=monthX(index);
       if(item.amountCents===null){markup+=`<line x1="${(center-2.5).toFixed(1)}" y1="${baseline}" x2="${(center+2.5).toFixed(1)}" y2="${baseline}" class="trend-mini-missing"/>`;return;}
       const barHeight=item.amountCents===0?2:Math.max(4,item.amountCents/max*plotHeight);
-      markup+=`<rect x="${(center-barWidth/2).toFixed(1)}" y="${(baseline-barHeight).toFixed(1)}" width="${barWidth.toFixed(1)}" height="${barHeight.toFixed(1)}" rx="${Math.min(3,barWidth/2).toFixed(1)}" class="trend-mini-bar ${kind}${item.amountCents===0?" trend-bar-zero":""}"/>`;
+      const savings=kind==="repayment"&&item.savingsCents>0?Math.max(2,item.savingsCents/max*plotHeight):0;
+      const expenseHeight=Math.max(0,barHeight-savings);
+      if(expenseHeight>0)markup+=`<rect x="${(center-barWidth/2).toFixed(1)}" y="${(baseline-expenseHeight).toFixed(1)}" width="${barWidth.toFixed(1)}" height="${expenseHeight.toFixed(1)}" rx="${Math.min(3,barWidth/2).toFixed(1)}" class="trend-mini-bar ${kind}${item.amountCents===0?" trend-bar-zero":""}"/>`;
+      if(savings>0)markup+=`<rect x="${(center-barWidth/2).toFixed(1)}" y="${(baseline-barHeight).toFixed(1)}" width="${barWidth.toFixed(1)}" height="${savings.toFixed(1)}" rx="${Math.min(3,barWidth/2).toFixed(1)}" class="trend-mini-bar savings"/>`;
     });
   }
   history.forEach((item,index)=>{markup+=`<rect x="${(left+slot*index).toFixed(1)}" y="${top-2}" width="${slot.toFixed(1)}" height="${plotHeight+bottom+2}" data-mini-index="${index}" class="trend-mini-hit"/>`;});
@@ -131,8 +153,8 @@ function renderCategoryCard(category,items,month,type,selected){
   head.append(title,value);
   const mini=el("div","trend-mini");mini.innerHTML=renderMiniChart(items,category.kind,type);
   const reading=el("p","trend-card-reading",categoryReading(latest));
-  const recorded=items.filter(item=>item.amountCents!==null),sum=recorded.reduce((total,item)=>total+item.amountCents,0);
-  const foot=el("div","trend-card-foot"),meta=el("span","trend-card-meta",recorded.length?`${recorded.length}/12 个月已录 · 已录合计 ${money(sum)}`:"近 12 个月暂无记录");
+  const recorded=items.filter(item=>item.amountCents!==null),sum=recorded.reduce((total,item)=>total+item.amountCents,0),savingsSum=recorded.reduce((total,item)=>total+(item.savingsCents||0),0);
+  const foot=el("div","trend-card-foot"),meta=el("span","trend-card-meta",recorded.length?`${recorded.length}/12 个月已录 · 已录合计 ${money(sum)}${savingsSum>0?`（其中储蓄 ${money(savingsSum)}）`:""}`:"近 12 个月暂无记录");
   const button=el("button","text-button trend-card-compare","同比 / 环比");button.type="button";button.dataset.trendCompare=category.id;button.setAttribute("aria-label",`在同比与环比中查看${category.name}`);button.setAttribute("aria-pressed",String(selected));
   foot.append(meta,button);
   const showMonth=event=>{const target=event.target.closest("[data-mini-index]");if(!target)return;const item=items[Number(target.dataset.miniIndex)];if(item)reading.textContent=categoryReading(item);};
@@ -151,7 +173,7 @@ export function renderLedgerTrends({state,month,chartType="bar",selectedCategory
   categorySummary.textContent=`共 ${categories.length} 个分类 · ${recordedCategories} 个有记录`;
   categoryTrends.replaceChildren();
   if(categoryData.length){for(const {category,history:items} of categoryData)categoryTrends.append(renderCategoryCard(category,items,month,type,category.id===selectedCategoryId));}
-  else categoryTrends.append(emptyBox("添加收入分类或还款应用后，这里会自动为每个分类生成一张 12 个月走势小图。",{action:true}));
+  else categoryTrends.append(emptyBox("添加收入分类或支出分类后，这里会自动为每个分类生成一张 12 个月走势小图。",{action:true}));
   if(history.some(item=>item.incomeTotal!==null||item.repaymentTotal!==null))renderTotalChart(totalChart,reading,history);
   else{reading.textContent="";totalChart.replaceChildren(emptyBox("近 12 个月还没有金额记录，记下第一笔后会自动生成每月合计与结余走势。"));}
 }

@@ -105,10 +105,10 @@ SELECT ?, json_extract(value, '$.id'), json_extract(value, '$.name'), json_extra
 FROM json_each(?) WHERE true
 ON CONFLICT(owner_id, id) DO UPDATE SET name=excluded.name, kind=excluded.kind, deleted=excluded.deleted, created_at=excluded.created_at, updated_at=excluded.updated_at, mutation_id=excluded.mutation_id
 WHERE excluded.updated_at > ledger_categories.updated_at OR (excluded.updated_at = ledger_categories.updated_at AND excluded.mutation_id > ledger_categories.mutation_id)`;
-export const LEDGER_ENTRY_UPSERT=`INSERT INTO ledger_entries (owner_id, id, month, category_id, amount_cents, deleted, updated_at, mutation_id)
-SELECT ?, json_extract(value, '$.id'), json_extract(value, '$.month'), json_extract(value, '$.categoryId'), json_extract(value, '$.amountCents'), json_extract(value, '$.deleted'), json_extract(value, '$.updatedAt'), json_extract(value, '$.mutationId')
+export const LEDGER_ENTRY_UPSERT=`INSERT INTO ledger_entries (owner_id, id, month, category_id, amount_cents, is_savings, deleted, updated_at, mutation_id)
+SELECT ?, json_extract(value, '$.id'), json_extract(value, '$.month'), json_extract(value, '$.categoryId'), json_extract(value, '$.amountCents'), COALESCE(json_extract(value, '$.isSavings'), 0), json_extract(value, '$.deleted'), json_extract(value, '$.updatedAt'), json_extract(value, '$.mutationId')
 FROM json_each(?) WHERE true
-ON CONFLICT(owner_id, id) DO UPDATE SET month=excluded.month, category_id=excluded.category_id, amount_cents=excluded.amount_cents, deleted=excluded.deleted, updated_at=excluded.updated_at, mutation_id=excluded.mutation_id
+ON CONFLICT(owner_id, id) DO UPDATE SET month=excluded.month, category_id=excluded.category_id, amount_cents=excluded.amount_cents, is_savings=excluded.is_savings, deleted=excluded.deleted, updated_at=excluded.updated_at, mutation_id=excluded.mutation_id
 WHERE excluded.updated_at > ledger_entries.updated_at OR (excluded.updated_at = ledger_entries.updated_at AND excluded.mutation_id > ledger_entries.mutation_id)`;
 async function writeState(db,owner,state,multiple=false) {
   const existing=multiple?Object.keys((await readState(db,owner,true)).records):
@@ -125,13 +125,13 @@ async function writeState(db,owner,state,multiple=false) {
 async function readLedgerState(db,owner) {
   const [categories,entries]=await db.batch([
     db.prepare("SELECT id, name, kind, deleted, created_at, updated_at, mutation_id FROM ledger_categories WHERE owner_id = ? LIMIT ?").bind(owner,MAX_LEDGER_CATEGORIES+1),
-    db.prepare("SELECT id, month, category_id, amount_cents, deleted, updated_at, mutation_id FROM ledger_entries WHERE owner_id = ? LIMIT ?").bind(owner,MAX_LEDGER_ENTRIES+1)
+    db.prepare("SELECT id, month, category_id, amount_cents, is_savings, deleted, updated_at, mutation_id FROM ledger_entries WHERE owner_id = ? LIMIT ?").bind(owner,MAX_LEDGER_ENTRIES+1)
   ]);
   if(categories.results.length>MAX_LEDGER_CATEGORIES)throw new HttpError(413,"分类数量超出限制");
   if(entries.results.length>MAX_LEDGER_ENTRIES)throw new HttpError(413,"记账记录数量超出限制");
   const categoryMap={},entryMap={};
   for(const row of categories.results)categoryMap[row.id]={id:row.id,name:row.name,kind:row.kind,deleted:Boolean(row.deleted),createdAt:row.created_at,updatedAt:row.updated_at,mutationId:row.mutation_id};
-  for(const row of entries.results)entryMap[row.id]={id:row.id,month:row.month,categoryId:row.category_id,amountCents:row.amount_cents,deleted:Boolean(row.deleted),updatedAt:row.updated_at,mutationId:row.mutation_id};
+  for(const row of entries.results)entryMap[row.id]={id:row.id,month:row.month,categoryId:row.category_id,amountCents:row.amount_cents,isSavings:Boolean(row.is_savings),deleted:Boolean(row.deleted),updatedAt:row.updated_at,mutationId:row.mutation_id};
   return {version:LEDGER_FORMAT_VERSION,categories:categoryMap,entries:entryMap};
 }
 async function writeLedgerState(db,owner,state) {

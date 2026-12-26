@@ -2,7 +2,7 @@ const SVG_NS="http://www.w3.org/2000/svg";
 const shell=document.querySelector("#orbit-shell"),track=document.querySelector("#orbit-track"),dotsWrap=document.querySelector("#orbit-dots");
 const moduleTypes=[
   {name:"严于律己",href:"./lulema.html",className:"lulema-module",kindLabel:"SELF-DISCIPLINE",description:"记录真实，看见自己的节奏",icon:"i-leaf",art:"./assets/entry-rhythm.svg"},
-  {name:"记账",href:"./ledger.html",className:"ledger-module",kindLabel:"MONTHLY LEDGER",description:"每月收入与应还，一眼看清",icon:"i-ledger",art:"./assets/entry-ledger.svg"}
+  {name:"记账",href:"./ledger.html",className:"ledger-module",kindLabel:"MONTHLY LEDGER",description:"每月收入与支出，一眼看清",icon:"i-ledger",art:"./assets/entry-ledger.svg"}
 ];
 const cardData=Array.from({length:10},(_,index)=>({...moduleTypes[index%2],number:index+1}));
 const cardCount=cardData.length;

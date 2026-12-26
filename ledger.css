@@ -182,3 +182,31 @@
   .entry-help{margin-top:13px;font-size:10px}
   .entry-modal .modal-actions{margin-top:16px;padding-top:13px;gap:10px;flex-wrap:wrap}
 }
+
+/* 记一笔：支出行增加“是否储蓄”开关列，储蓄金额不扣减结余。 */
+.entry-savings-head{display:none}
+.entry-batch[data-kind="repayment"] .entry-column-head{grid-template-columns:minmax(0,1.1fr) minmax(120px,.7fr) 82px 78px}
+.entry-batch[data-kind="repayment"] .entry-savings-head{display:block;text-align:center}
+.entry-batch[data-kind="repayment"] .entry-row{grid-template-columns:minmax(0,1.1fr) minmax(120px,.7fr) 82px 78px;grid-template-areas:"category amount savings actions" "hint hint hint actions"}
+.entry-savings-field{grid-area:savings;display:flex;align-items:center;justify-content:center;min-height:40px;min-width:0}
+.entry-savings-toggle{position:relative;display:inline-flex;align-items:center;gap:6px;cursor:pointer;font-size:11px;color:#7b8c72;user-select:none;-webkit-user-select:none}
+.entry-savings-input{position:absolute;opacity:0;width:1px;height:1px;margin:0;pointer-events:none}
+.entry-savings-track{position:relative;display:block;width:36px;height:20px;border-radius:999px;background:#e2e9db;transition:background .2s;flex-shrink:0}
+.entry-savings-track::after{content:"";position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:#fff;box-shadow:0 1px 3px #294d3f33;transition:transform .2s}
+.entry-savings-input:checked+.entry-savings-track{background:#6d9aa6}
+.entry-savings-input:checked+.entry-savings-track::after{transform:translateX(16px)}
+.entry-savings-input:focus-visible+.entry-savings-track{outline:3px solid #86a27a;outline-offset:2px}
+.entry-savings-text{min-width:12px;font-weight:600;color:#8a9c80}
+.entry-savings-input:checked~.entry-savings-text{color:#3f7683}
+
+/* 趋势图：支出柱状中的储蓄部分与图例。 */
+.trend-legend i.savings{background:#8fb3c4}
+.trend-bar-savings{fill:#8fb3c4}
+.trend-mini-bar.savings{fill:#8fb3c4}
+.trend-mini-line.savings{stroke:#8fb3c4;stroke-dasharray:3 2.5}
+
+@media(max-width:680px){
+  .entry-batch[data-kind="repayment"] .entry-row{grid-template-columns:minmax(0,1fr);grid-template-areas:"heading" "category" "amount" "savings" "hint" "actions"}
+  .entry-savings-field{justify-content:flex-start;min-height:0;padding:2px 1px}
+  .entry-savings-toggle{font-size:12px}
+}
